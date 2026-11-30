@@ -8,7 +8,7 @@ export type PhraseKey =
   | "error" | "whichLandmark" | "listening" | "thinking" | "waitingOwner" | "ownerReplied"
   | "houseRules" | "youArrived" | "away" | "emergency" | "important" | "thanks" | "notConfirmed"
   | "fallback" | "ownerSaid" | "gpsOff" | "clarify" | "talkOwner" | "talkOwnerHint" | "holdToTalk"
-  | "sent" | "close" | "stillLost" | "arrivedRules" | "checkIntro" | "offline" | "autoplay" | "detecting";
+  | "sent" | "close" | "stillLost" | "arrivedRules" | "checkIntro" | "offline" | "autoplay" | "detecting" | "start" | "micBlocked" | "examples" | "replayAll";
 
 type Dict = Partial<Record<PhraseKey, string>>;
 
@@ -29,12 +29,14 @@ const en: Record<PhraseKey, string> = {
   holdToTalk: "Hold to talk", sent: "Sent", close: "Close", stillLost: "Still lost?",
   arrivedRules: "Before you go in, please listen to the house rules.", checkIntro: "Quick check.",
   offline: "Offline. Directions saved on this phone still work.", autoplay: "Playing the full route",
-  detecting: "Finding your language",
+  detecting: "Finding your language", start: "Start", micBlocked: "Microphone is blocked. Use the buttons below.",
+  examples: "Try: \u201cI'm at the temple, where now?\u201d", replayAll: "Play full route again",
 };
 
 const T: Record<LangCode, Dict> = {
   "en-IN": en,
   "hi-IN": {
+    start: "शुरू करें", examples: "जैसे: \u201cमंदिर पे हूँ, अब किधर?\u201d", micBlocked: "माइक बंद है। नीचे के बटन इस्तेमाल करें।", replayAll: "पूरा रास्ता फिर से सुनें",
     clarify: "क्या आप {a} पर हैं या {b} पर?", talkOwner: "मालिक से बात करें", holdToTalk: "बोलने के लिए दबाकर रखें", sent: "भेज दिया", close: "बंद करें", stillLost: "अब भी रास्ता नहीं मिला?", arrivedRules: "अंदर जाने से पहले घर के नियम सुनिए।", checkIntro: "एक छोटा सवाल।", talkOwnerHint: "आपकी आवाज़ मालिक की भाषा में जाएगी। जवाब आपकी भाषा में सुनाई देगा।",
     next: "आगे", back: "पीछे", repeat: "फिर से", hearOwner: "मालिक की आवाज़ सुनें", step: "कदम", of: "में से",
     holdToAsk: "पूछने के लिए दबाकर रखें", arrived: "मैं पहुँच गया", showMap: "नक्शा दिखाएँ", askOwner: "मालिक से पूछें",
@@ -48,6 +50,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "कृपया एक बार और सुनिए।", ownerSaid: "मालिक के शब्द", gpsOff: "लोकेशन बंद है",
   },
   "kn-IN": {
+    start: "ಶುರು ಮಾಡಿ", examples: "ಉದಾ: \u201cದೇವಸ್ಥಾನದ ಹತ್ತಿರ ಇದ್ದೇನೆ, ಈಗ ಎಲ್ಲಿ?\u201d", micBlocked: "ಮೈಕ್ ಬ್ಲಾಕ್ ಆಗಿದೆ. ಕೆಳಗಿನ ಬಟನ್ ಬಳಸಿ.", replayAll: "ಪೂರ್ತಿ ದಾರಿ ಮತ್ತೆ ಕೇಳಿ",
     clarify: "ನೀವು {a} ಹತ್ತಿರ ಇದ್ದೀರಾ ಅಥವಾ {b} ಹತ್ತಿರ?", talkOwner: "ಮಾಲೀಕರ ಜೊತೆ ಮಾತನಾಡಿ", holdToTalk: "ಮಾತನಾಡಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ", sent: "ಕಳುಹಿಸಲಾಗಿದೆ", close: "ಮುಚ್ಚಿ", stillLost: "ಇನ್ನೂ ದಾರಿ ಸಿಗಲಿಲ್ಲವೇ?", arrivedRules: "ಒಳಗೆ ಹೋಗುವ ಮೊದಲು ಮನೆಯ ನಿಯಮಗಳನ್ನು ಕೇಳಿ.", checkIntro: "ಒಂದು ಚಿಕ್ಕ ಪ್ರಶ್ನೆ.", talkOwnerHint: "ನಿಮ್ಮ ಮಾತು ಮಾಲೀಕರ ಭಾಷೆಗೆ ಅನುವಾದವಾಗುತ್ತದೆ. ಉತ್ತರ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತದೆ.",
     next: "ಮುಂದೆ", back: "ಹಿಂದೆ", repeat: "ಮತ್ತೆ", hearOwner: "ಮಾಲೀಕರ ಧ್ವನಿ ಕೇಳಿ", step: "ಹಂತ", of: "ರಲ್ಲಿ",
     holdToAsk: "ಕೇಳಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ", arrived: "ನಾನು ತಲುಪಿದೆ", showMap: "ನಕ್ಷೆ ತೋರಿಸಿ", askOwner: "ಮಾಲೀಕರನ್ನು ಕೇಳಿ",
@@ -61,6 +64,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ಕೇಳಿ.", ownerSaid: "ಮಾಲೀಕರ ಮಾತು", gpsOff: "ಲೊಕೇಶನ್ ಆಫ್ ಆಗಿದೆ",
   },
   "bn-IN": {
+    start: "শুরু করুন", examples: "যেমন: \u201cমন্দিরের কাছে আছি, এখন কোন দিকে?\u201d", micBlocked: "মাইক বন্ধ আছে। নিচের বোতামগুলো ব্যবহার করুন।", replayAll: "পুরো রাস্তা আবার শুনুন",
     clarify: "আপনি কি {a}-এর কাছে আছেন, না {b}-এর কাছে?", talkOwner: "মালিকের সাথে কথা বলুন", holdToTalk: "কথা বলতে চেপে ধরুন", sent: "পাঠানো হয়েছে", close: "বন্ধ করুন", stillLost: "এখনও রাস্তা পাচ্ছেন না?", arrivedRules: "ভেতরে যাওয়ার আগে বাড়ির নিয়মগুলো শুনুন।", checkIntro: "একটা ছোট প্রশ্ন।", talkOwnerHint: "আপনার কথা মালিকের ভাষায় অনুবাদ হবে। উত্তর আপনার ভাষায় শুনবেন।",
     next: "পরেরটা", back: "আগেরটা", repeat: "আরেকবার", hearOwner: "মালিকের গলায় শুনুন", step: "ধাপ", of: "এর মধ্যে",
     holdToAsk: "জিজ্ঞেস করতে চেপে ধরুন", arrived: "পৌঁছে গেছি", showMap: "ম্যাপ দেখান", askOwner: "মালিককে জিজ্ঞেস করুন",
@@ -74,6 +78,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "দয়া করে আরেকবার শুনুন।", ownerSaid: "মালিকের কথা", gpsOff: "লোকেশন বন্ধ",
   },
   "ta-IN": {
+    start: "தொடங்கு",
     clarify: "நீங்கள் {a} அருகில் இருக்கிறீர்களா, அல்லது {b} அருகிலா?", talkOwner: "உரிமையாளரிடம் பேசுங்கள்", holdToTalk: "பேச அழுத்திப் பிடியுங்கள்", stillLost: "இன்னும் வழி தெரியவில்லையா?", arrivedRules: "உள்ளே செல்லும் முன் வீட்டு விதிகளைக் கேளுங்கள்.",
     next: "அடுத்து", back: "முந்தைய", repeat: "மீண்டும்", hearOwner: "உரிமையாளர் குரலில் கேளுங்கள்", step: "படி", of: "இல்",
     holdToAsk: "கேட்க அழுத்திப் பிடியுங்கள்", arrived: "வந்துவிட்டேன்", showMap: "வரைபடம் காட்டு", askOwner: "உரிமையாளரிடம் கேளுங்கள்",
@@ -87,6 +92,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "தயவுசெய்து மீண்டும் கேளுங்கள்.", ownerSaid: "உரிமையாளரின் வார்த்தைகள்", gpsOff: "லொகேஷன் ஆஃப்",
   },
   "te-IN": {
+    start: "ప్రారంభించండి",
     clarify: "మీరు {a} దగ్గర ఉన్నారా, లేక {b} దగ్గరా?", talkOwner: "యజమానితో మాట్లాడండి", holdToTalk: "మాట్లాడడానికి నొక్కి పట్టుకోండి", stillLost: "ఇంకా దారి దొరకలేదా?", arrivedRules: "లోపలికి వెళ్ళే ముందు ఇంటి నియమాలు వినండి.",
     next: "తర్వాత", back: "వెనుక", repeat: "మళ్ళీ", hearOwner: "యజమాని గొంతులో వినండి", step: "దశ", of: "లో",
     holdToAsk: "అడగడానికి నొక్కి పట్టుకోండి", arrived: "చేరుకున్నాను", showMap: "మ్యాప్ చూపించు", askOwner: "యజమానిని అడగండి",
@@ -100,6 +106,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "దయచేసి మరోసారి వినండి.", ownerSaid: "యజమాని మాటలు", gpsOff: "లొకేషన్ ఆఫ్‌లో ఉంది",
   },
   "mr-IN": {
+    start: "सुरू करा",
     clarify: "तुम्ही {a} जवळ आहात की {b} जवळ?", talkOwner: "मालकाशी बोला", holdToTalk: "बोलण्यासाठी दाबून धरा", stillLost: "अजूनही रस्ता सापडत नाही?", arrivedRules: "आत जाण्यापूर्वी घराचे नियम ऐका.",
     next: "पुढे", back: "मागे", repeat: "पुन्हा", hearOwner: "मालकाच्या आवाजात ऐका", step: "पायरी", of: "पैकी",
     holdToAsk: "विचारण्यासाठी दाबून धरा", arrived: "मी पोहोचलो", showMap: "नकाशा दाखवा", askOwner: "मालकाला विचारा",
@@ -113,6 +120,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "कृपया पुन्हा एकदा ऐका.", ownerSaid: "मालकाचे शब्द", gpsOff: "लोकेशन बंद आहे",
   },
   "ml-IN": {
+    start: "ആരംഭിക്കുക",
     next: "അടുത്തത്", back: "പിന്നോട്ട്", repeat: "വീണ്ടും", hearOwner: "ഉടമയുടെ ശബ്ദത്തിൽ കേൾക്കുക", step: "ഘട്ടം", of: "ൽ",
     holdToAsk: "ചോദിക്കാൻ അമർത്തിപ്പിടിക്കുക", arrived: "ഞാൻ എത്തി", showMap: "മാപ്പ് കാണിക്കുക", askOwner: "ഉടമയോട് ചോദിക്കുക",
     chooseLang: "നിങ്ങളുടെ ഭാഷ പറയൂ, അല്ലെങ്കിൽ എന്തെങ്കിലും പറയൂ.", confirmLang: "{lang}, ശരിയാണോ?",
@@ -125,6 +133,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "ദയവായി ഒരിക്കൽ കൂടി കേൾക്കൂ.", ownerSaid: "ഉടമയുടെ വാക്കുകൾ", gpsOff: "ലൊക്കേഷൻ ഓഫാണ്",
   },
   "gu-IN": {
+    start: "શરૂ કરો",
     next: "આગળ", back: "પાછળ", repeat: "ફરીથી", hearOwner: "માલિકના અવાજમાં સાંભળો", step: "પગલું", of: "માંથી",
     holdToAsk: "પૂછવા માટે દબાવી રાખો", arrived: "હું પહોંચી ગયો", showMap: "નકશો બતાવો", askOwner: "માલિકને પૂછો",
     chooseLang: "તમારી ભાષા બોલો, અથવા કંઈ પણ બોલો.", confirmLang: "{lang}, બરાબર?",
@@ -137,6 +146,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "કૃપા કરીને ફરી એકવાર સાંભળો.", ownerSaid: "માલિકના શબ્દો", gpsOff: "લોકેશન બંધ છે",
   },
   "od-IN": {
+    start: "ଆରମ୍ଭ କରନ୍ତୁ",
     next: "ପରବର୍ତ୍ତୀ", back: "ପଛକୁ", repeat: "ପୁଣି ଥରେ", hearOwner: "ମାଲିକଙ୍କ ସ୍ୱରରେ ଶୁଣନ୍ତୁ", step: "ପଦକ୍ଷେପ", of: "ମଧ୍ୟରୁ",
     holdToAsk: "ପଚାରିବାକୁ ଚାପି ଧରନ୍ତୁ", arrived: "ମୁଁ ପହଞ୍ଚିଗଲି", showMap: "ମାନଚିତ୍ର ଦେଖାନ୍ତୁ", askOwner: "ମାଲିକଙ୍କୁ ପଚାରନ୍ତୁ",
     chooseLang: "ଆପଣଙ୍କ ଭାଷା କୁହନ୍ତୁ, କିମ୍ବା କିଛି ବି କୁହନ୍ତୁ।", confirmLang: "{lang}, ଠିକ୍ ଅଛି?",
@@ -146,6 +156,7 @@ const T: Record<LangCode, Dict> = {
     houseRules: "ଘରର ନିୟମ", youArrived: "ଆପଣ ପହଞ୍ଚିଗଲେ", emergency: "ଜରୁରୀ ରାସ୍ତା", important: "ଜରୁରୀ", thanks: "ଧନ୍ୟବାଦ।",
   },
   "pa-IN": {
+    start: "ਸ਼ੁਰੂ ਕਰੋ",
     next: "ਅੱਗੇ", back: "ਪਿੱਛੇ", repeat: "ਫਿਰ ਤੋਂ", hearOwner: "ਮਾਲਕ ਦੀ ਆਵਾਜ਼ ਸੁਣੋ", step: "ਕਦਮ", of: "ਵਿੱਚੋਂ",
     holdToAsk: "ਪੁੱਛਣ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ", arrived: "ਮੈਂ ਪਹੁੰਚ ਗਿਆ", showMap: "ਨਕਸ਼ਾ ਦਿਖਾਓ", askOwner: "ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ",
     chooseLang: "ਆਪਣੀ ਭਾਸ਼ਾ ਬੋਲੋ, ਜਾਂ ਕੁਝ ਵੀ ਬੋਲੋ।", confirmLang: "{lang}, ਠੀਕ ਹੈ?",

@@ -112,7 +112,8 @@ export class Recorder {
         this.noiseFloor = calib === 0 ? rms : (this.noiseFloor + rms) / 2;
         calib++;
       }
-      const threshold = Math.max(0.02, this.noiseFloor * 2.5);
+      // Cap the floor so speech that starts immediately can't raise the bar above itself.
+      const threshold = Math.max(0.02, Math.min(this.noiseFloor * 2.5, 0.06));
       if (rms > threshold) {
         this.hadSpeech = true;
         this.lastVoiceAt = now;
