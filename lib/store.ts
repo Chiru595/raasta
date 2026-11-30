@@ -83,6 +83,10 @@ export async function getEmergency(id: string): Promise<EmergencyState> {
   return (await kv().getJSON<EmergencyState>(`emergency:${id}`)) ?? { active: false };
 }
 
+export async function clearHistory(id: string) {
+  await kv().del(`relay:${id}`, `log:${id}`, `emergency:${id}`);
+}
+
 export async function resetDemoHome(): Promise<Home> {
   const seeded = buildDemoHome();
   await kv().del(`relay:${seeded.id}`, `log:${seeded.id}`, `emergency:${seeded.id}`);

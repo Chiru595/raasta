@@ -284,20 +284,19 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
         )}
       </section>
 
-      {home.isDemo && (
-        <div className="flex items-center justify-between rounded-2xl border border-dashed border-line px-4 py-3 text-sm">
-          <span className="text-muted">Demo home. Clear messages and visits?</span>
-          <button
-            className="font-semibold underline underline-offset-4"
-            onClick={async () => {
-              await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
-              window.location.reload();
-            }}
-          >
-            Reset demo
-          </button>
-        </div>
-      )}
+      <div className="flex items-center justify-between rounded-2xl border border-dashed border-line px-4 py-3 text-sm">
+        <span className="text-muted">{home.isDemo ? "Demo home." : "Clear messages and the visitor log."}</span>
+        <button
+          className="font-semibold underline underline-offset-4"
+          onClick={async () => {
+            if (!home.isDemo && !window.confirm("Clear all visitor messages and the visitor log?")) return;
+            await fetch(home.isDemo ? "/api/demo/reset" : `/api/homes/${home.id}/clear`, { method: "POST" }).catch(() => null);
+            window.location.reload();
+          }}
+        >
+          {home.isDemo ? "Reset demo" : "Clear history"}
+        </button>
+      </div>
     </div>
   );
 }
