@@ -6,9 +6,8 @@
 //   LLM   POST /v1/chat/completions   OpenAI-style, sarvam-105b, reasoning_effort null, json_object
 // In demo mode (no key) every function returns a deterministic mock instead of calling the network.
 import crypto from "crypto";
-import { promises as fs } from "fs";
-import path from "path";
-import { sarvamKey, dataDir } from "./config";
+import { sarvamKey } from "./config";
+import { kv } from "./kv";
 import { isLangCode, type LangCode } from "./languages";
 import { buildDemoHome } from "./seed";
 
@@ -31,9 +30,27 @@ export class SarvamError extends Error {
   }
 }
 
+/**
+ * Optional daily cap on live Sarvam calls (SARVAM_DAILY_LIMIT), for public deployments.
+ * Over the cap, calls fail fast and every feature falls back to text + browser voice.
+ */
+async function checkBudget() {
+  const limit = Number(process.env.SARVAM_DAILY_LIMIT || 0);
+  if (!limit) return;
+  const day = new Date().toISOString().slice(0, 10);
+  let n = 0;
+  try {
+    n = await kv().incr(`usage:${day}`, 60 * 60 * 48);
+  } catch {
+    return; // never block on the counter itself
+  }
+  if (n > limit) throw new SarvamError("daily voice limit reached", 429, "daily_limit");
+}
+
 async function call(pathname: string, init: RequestInit & { json?: unknown }): Promise<unknown> {
   const key = sarvamKey();
   if (!key) throw new SarvamError("demo mode", 0, "demo");
+  await checkBudget();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -71,22 +88,19 @@ async function call(pathname: string, init: RequestInit & { json?: unknown }): P
 // Every translation and TTS clip is cached by content hash so the same sentence
 // is never paid for twice (important on a small credit budget).
 
-const cacheDir = () => path.join(dataDir(), "cache");
 const hash = (...parts: string[]) => crypto.createHash("sha256").update(parts.join("\u0000")).digest("hex").slice(0, 32);
+const CACHE_TTL = 60 * 60 * 24 * 30; // 30 days
 
 async function cacheGet(name: string): Promise<Buffer | null> {
   try {
-    return await fs.readFile(path.join(cacheDir(), name));
+    return await kv().getBin(`cache:${name.replace(/\./g, "_")}`);
   } catch {
     return null;
   }
 }
 async function cachePut(name: string, data: Buffer | string) {
   try {
-    await fs.mkdir(cacheDir(), { recursive: true });
-    const file = path.join(cacheDir(), name);
-    await fs.writeFile(`${file}.tmp`, data);
-    await fs.rename(`${file}.tmp`, file);
+    await kv().setBin(`cache:${name.replace(/\./g, "_")}`, Buffer.isBuffer(data) ? data : Buffer.from(data, "utf8"), CACHE_TTL);
   } catch (e) {
     console.error("[sarvam] cache write failed", e instanceof Error ? e.message : e);
   }

@@ -73,6 +73,8 @@ docker compose up --build
 
 **Local development without Docker:** `npm install && npm run dev`.
 
+**Deploying on Vercel:** import the repo, connect an Upstash Redis store (Storage → Upstash, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), and add `SARVAM_API_KEY` plus a `SARVAM_DAILY_LIMIT`. Without Redis, Vercel's ephemeral filesystem can't keep owner–visitor messages between requests.
+
 ## Environment variables
 
 | Variable | Required | Default | Description |
@@ -81,6 +83,8 @@ docker compose up --build
 | `PUBLIC_BASE_URL` | No | the request's host | Base URL used in share links and QR codes. |
 | `DATA_DIR` | No | `/app/data` | JSON store, audio clips and the translation and voice cache. This is a Docker volume. |
 | `RAASTA_FORCE_DEMO` | No | `0` | Set to `1` to force demo mode even when a key is set (useful for saving credits). |
+| `SARVAM_DAILY_LIMIT` | No | `0` (no cap) | Daily cap on live Sarvam calls for public deployments. Over the cap the app falls back to on-screen text and the browser's voice. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | No | none | Upstash Redis REST credentials. When set (Vercel), storage uses Redis instead of files. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work. |
 | `SARVAM_STT_MODEL`, `SARVAM_MT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_LLM_MODEL` | No | see below | Optional model overrides. |
 
 ## Tech
@@ -96,7 +100,7 @@ docker compose up --build
 - **AI with fallbacks** ([`lib/ai.ts`](lib/ai.ts)). Route parsing, voice edits, rule parsing, grounded Q&A, check questions and answer judging each have a deterministic fallback, used in demo mode or if the API fails.
 - **Browser audio.** The Web Audio API records 16 kHz mono WAV in the browser, with voice-activity detection. No ffmpeg on the server.
 - **Leaflet and react-leaflet** with OpenStreetMap tiles (no key needed). **qrcode** for QR codes.
-- **Storage**: one JSON file per home in `/app/data`, with atomic writes and per-home locks. No database server and no native modules.
+- **Storage** ([`lib/kv.ts`](lib/kv.ts)): JSON files in `/app/data` under Docker (atomic writes, per-key locks), or Upstash Redis over REST on Vercel, where the filesystem is ephemeral. Messages and logs are append-only lists, so concurrent writers never overwrite each other. No database server and no native modules.
 
 ## Project layout
 

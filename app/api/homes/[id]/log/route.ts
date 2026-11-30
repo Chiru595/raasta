@@ -1,4 +1,4 @@
-import { newId, updateHome } from "@/lib/store";
+import { appendLog, getHome, newId } from "@/lib/store";
 import { isLangCode } from "@/lib/languages";
 import type { VisitorLogEntry } from "@/lib/types";
 import { fail, ok, safe } from "@/lib/http";
@@ -19,12 +19,10 @@ export const POST = safe(async (req: Request, { params }: { params: { id: string
     ruleId: b.ruleId,
     result: b.result === "understood" || b.result === "not_confirmed" ? b.result : undefined,
   };
-  const home = await updateHome(params.id, (h) => {
-    // One "opened" per visitor session is enough.
-    if (entry.event === "opened" && h.visitorLog.some((v) => v.event === "opened" && v.id.startsWith(`${b.visitorId}-`))) return;
-    h.visitorLog.push(entry);
-    if (h.visitorLog.length > 300) h.visitorLog = h.visitorLog.slice(-300);
-  });
+  const home = await getHome(params.id);
   if (!home) return fail(404, "Not found.");
+  // One "opened" per visitor session is enough.
+  if (entry.event === "opened" && home.visitorLog.some((v) => v.event === "opened" && v.id.startsWith(`${b.visitorId}-`))) return ok({});
+  await appendLog(params.id, entry);
   return ok({});
 });

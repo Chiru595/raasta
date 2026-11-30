@@ -1,4 +1,4 @@
-import { getHome, newId, updateHome } from "@/lib/store";
+import { appendRelay, getHome, newId } from "@/lib/store";
 import { translate } from "@/lib/sarvam";
 import { isLangCode } from "@/lib/languages";
 import type { RelayMessage } from "@/lib/types";
@@ -52,9 +52,6 @@ export const POST = safe(async (req: Request, { params }: { params: { id: string
     textVisitor: from === "visitor" ? text : await translate(text, home.ownerLang, visitorLang).catch(() => text),
     audio: b.audio && /^[a-z0-9_-]+\.wav$/.test(b.audio) ? b.audio : undefined,
   };
-  await updateHome(params.id, (h) => {
-    h.relay.push(msg);
-    if (h.relay.length > 200) h.relay = h.relay.slice(-200);
-  });
+  await appendRelay(params.id, msg);
   return ok({ message: msg });
 });
