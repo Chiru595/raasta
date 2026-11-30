@@ -1,54 +1,85 @@
 import Link from "next/link";
-
+import Brand from "@/components/Brand";
 import { DEMO_HOME_ID } from "@/lib/constants";
+import { LANGS } from "@/lib/languages";
 
-const STEPS = [
-  { n: "1", title: "Owner speaks once", body: "Describe the way from the main road in your own language. Raasta turns it into clear steps and reads them back." },
-  { n: "2", title: "Share one link", body: "Send it to the delivery rider, ambulance or house help. Paste it in delivery instructions or show the QR code." },
-  { n: "3", title: "Visitor hears it in their language", body: "Step-by-step voice directions, a live map, and they can ask questions by voice instead of calling you." },
+const HOW = [
+  {
+    title: "Speak the route once",
+    body: "Describe the way from the main road in your own language. Raasta turns it into clear steps and reads them back to confirm.",
+  },
+  {
+    title: "Share one link",
+    body: "Paste it into delivery instructions, send it on WhatsApp, or show the QR code at the gate.",
+  },
+  {
+    title: "Visitors hear it in their language",
+    body: "Step-by-step voice directions with a live map. Questions are answered by voice, so nobody needs to call you.",
+  },
 ];
 
 export default function Landing() {
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pb-12 pt-8">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-road-dark">
-          <span aria-hidden className="inline-block h-3 w-3 rounded-full bg-road" /> Raasta · रास्ता · ರಸ್ತೆ
-        </div>
-        <h1 className="text-4xl font-extrabold leading-tight">
-          Guide anyone to your door, in their own language.
-        </h1>
-        <p className="text-lg text-ink/80">
-          Speak the directions once. Every visitor hears them in Hindi, Kannada, Bengali, Tamil and more, and can ask by voice instead of calling.
-        </p>
+    <div className="mx-auto flex min-h-[calc(100vh-37px)] max-w-md flex-col px-4">
+      <header className="flex h-16 items-center">
+        <Brand />
       </header>
 
-      <div className="flex flex-col gap-3">
-        <Link href="/owner/new" className="btn-primary text-xl">I&apos;m an owner: set up my Raasta</Link>
-        <Link href={`/r/${DEMO_HOME_ID}`} className="btn-road text-xl">Try the visitor demo</Link>
-        <Link href={`/owner/${DEMO_HOME_ID}`} className="text-center text-base font-semibold underline underline-offset-4">
-          See the demo owner dashboard
-        </Link>
-      </div>
+      <main className="flex flex-1 flex-col gap-10 pb-12 pt-6">
+        <section className="flex flex-col gap-4">
+          <h1 className="text-[34px] font-bold leading-[1.1] tracking-tight">
+            Directions to your door, in every visitor&apos;s language.
+          </h1>
+          <p className="text-[17px] leading-relaxed text-ink-soft">
+            Speak the way once. Delivery riders, ambulance drivers and house help hear it in their own
+            language, and ask questions by voice instead of calling.
+          </p>
+          <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Supported languages">
+            {LANGS.map((l) => (
+              <span key={l.code} className="tag">{l.native}</span>
+            ))}
+          </div>
+        </section>
 
-      <section className="card flex flex-col gap-4" aria-labelledby="how">
-        <h2 id="how" className="text-2xl font-extrabold">How it works</h2>
-        <ol className="flex flex-col gap-4">
-          {STEPS.map((s) => (
-            <li key={s.n} className="flex gap-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-road text-lg font-extrabold">{s.n}</span>
-              <div>
-                <h3 className="text-lg font-bold">{s.title}</h3>
-                <p className="text-ink/80">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section className="flex flex-col gap-3">
+          <Link href="/owner/new" className="btn-primary h-14 text-[17px]">
+            I&apos;m an owner: set up my Raasta
+          </Link>
+          <Link href={`/r/${DEMO_HOME_ID}`} className="btn-secondary h-14 text-[17px]">
+            Try the visitor demo
+          </Link>
+          <Link
+            href={`/owner/${DEMO_HOME_ID}`}
+            className="py-2 text-center text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            Open the demo owner dashboard
+          </Link>
+        </section>
 
-      <p className="text-center text-sm text-ink/60">
-        Built for &ldquo;India Runs on Voice&rdquo;, everyday access for all. Voice by Sarvam AI.
-      </p>
-    </main>
+        <section aria-labelledby="how" className="flex flex-col gap-5">
+          <h2 id="how" className="eyebrow">How it works</h2>
+          <ol className="flex flex-col">
+            {HOW.map((s, i) => (
+              <li key={s.title} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < HOW.length - 1 && (
+                  <span aria-hidden className="absolute left-[15px] top-9 h-[calc(100%-36px)] w-px bg-line" />
+                )}
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-sm font-semibold">
+                  {i + 1}
+                </span>
+                <div className="pt-1">
+                  <h3 className="font-semibold">{s.title}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </main>
+
+      <footer className="border-t border-line py-5 text-center text-xs text-muted">
+        Built for India Runs on Voice · Voice by Sarvam AI
+      </footer>
+    </div>
   );
 }

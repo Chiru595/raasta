@@ -1,0 +1,281 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type { Home } from "@/lib/types";
+import { langInfo } from "@/lib/languages";
+import { deliveryText, timeAgo } from "@/lib/format";
+import { formatDistance } from "@/lib/geo";
+import { useCopy } from "@/components/useCopy";
+
+interface Props {
+  initial: Home;
+  shareUrl: string;
+  emergencyUrl: string;
+  qrDataUrl: string;
+}
+
+const TAG_LABEL: Record<string, string> = { delivery: "Delivery", house_help: "House help", all: "Everyone" };
+
+export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }: Props) {
+  const [home, setHome] = useState<Home>(initial);
+  const [now, setNow] = useState(() => Date.now());
+  const ownerLang = home.ownerLang;
+  const copy = useCopy();
+
+  // Poll for relay messages, visitor log and emergency proximity.
+  useEffect(() => {
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/homes/${home.id}/owner`, { cache: "no-store" });
+        const j = await r.json();
+        if (alive && j.ok) setHome(j.home);
+      } catch {
+        /* offline: keep last state */
+      }
+      if (alive) setNow(Date.now());
+    };
+    const t = setInterval(tick, 3000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [home.id]);
+
+  const setEmergency = useCallback(
+    async (active: boolean) => {
+      const r = await fetch(`/api/homes/${home.id}/emergency`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active }),
+      }).catch(() => null);
+      const j = await r?.json().catch(() => null);
+      if (j?.ok) setHome((h) => ({ ...h, emergency: j.emergency }));
+      return Boolean(j?.ok);
+    },
+    [home.id],
+  );
+
+  const emergencyMessage = `EMERGENCY. Route to ${home.label}. ${[home.door.floor, home.door.flat && `Flat ${home.door.flat}`, home.door.notes]
+    .filter(Boolean)
+    .join(", ")}. Voice directions: ${emergencyUrl}`;
+
+  const startEmergency = async () => {
+    await setEmergency(true);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Emergency directions", text: emergencyMessage, url: emergencyUrl });
+      } catch {
+        /* user cancelled: the fallback buttons stay visible */
+      }
+    }
+  };
+
+  const unread = home.relay.filter((m) => !m.reply).length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Emergency */}
+      {home.emergency.active ? (
+        <section className="rounded-2xl border border-danger/30 bg-danger-soft p-5" aria-live="polite">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" />
+            <h2 className="font-semibold text-danger-ink">Emergency link active</h2>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-danger-ink">
+            {home.emergency.near
+              ? `Driver is ${formatDistance(home.emergency.near.distanceM)} away`
+              : "Waiting for the driver to get close"}
+          </p>
+          {home.emergency.near && (
+            <p className="mt-1 text-sm text-danger-ink/80">Updated {timeAgo(home.emergency.near.at, now)}</p>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a
+              className="btn-danger btn-sm"
+              href={`https://wa.me/?text=${encodeURIComponent(emergencyMessage)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Send on WhatsApp
+            </a>
+            <button className="btn-secondary btn-sm" onClick={() => copy(emergencyMessage, "emergency")}>
+              {copy.copied === "emergency" ? "Copied" : "Copy message"}
+            </button>
+          </div>
+          <button className="mt-3 w-full text-sm font-medium text-danger-ink underline underline-offset-4" onClick={() => setEmergency(false)}>
+            End emergency
+          </button>
+        </section>
+      ) : (
+        <button onClick={startEmergency} className="btn-danger h-[68px] w-full justify-start gap-4 px-5 text-left">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span className="flex flex-col leading-tight">
+            <span className="text-lg font-bold">Emergency</span>
+            <span className="text-sm font-medium text-white/80">Priority link for the ambulance</span>
+          </span>
+        </button>
+      )}
+
+      {/* Share */}
+      <section className="panel panel-pad">
+        <h2 className="eyebrow">Share your Raasta</h2>
+        <div className="mt-4 flex gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qrDataUrl} alt="QR code for your Raasta link" className="h-28 w-28 shrink-0 rounded-lg border border-line" />
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+            <p className="truncate rounded-lg bg-canvas px-3 py-2 font-mono text-[13px]" title={shareUrl}>
+              {shareUrl.replace(/^https?:\/\//, "")}
+            </p>
+            <button className="btn-primary btn-sm" onClick={() => copy(shareUrl, "link")}>
+              {copy.copied === "link" ? "Copied" : "Copy link"}
+            </button>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button className="btn-secondary btn-sm" onClick={() => copy(deliveryText(shareUrl, home.door), "delivery")}>
+            {copy.copied === "delivery" ? "Copied" : "Delivery note"}
+          </button>
+          <a
+            className="btn-secondary btn-sm"
+            href={`https://wa.me/?text=${encodeURIComponent(deliveryText(shareUrl, home.door))}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            WhatsApp
+          </a>
+        </div>
+      </section>
+
+      {/* Relay inbox */}
+      <section className="panel panel-pad">
+        <div className="flex items-center justify-between">
+          <h2 className="eyebrow">Questions from visitors</h2>
+          {unread > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">{unread} new</span>}
+        </div>
+        {home.relay.length === 0 ? (
+          <p className="mt-3 text-[15px] text-muted">
+            No questions yet. When the assistant can&apos;t answer a visitor, their question appears here in {langInfo(ownerLang).name}.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col divide-y divide-line">
+            {[...home.relay].reverse().map((m) => (
+              <li key={m.id} className="py-3 first:pt-0 last:pb-0">
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>Visitor · {langInfo(m.visitorLang).name}</span>
+                  <span>{timeAgo(m.createdAt, now)}</span>
+                </div>
+                <p className="mt-1 text-[17px] font-medium">{m.questionOwner}</p>
+                <p className="text-sm text-muted">&ldquo;{m.question}&rdquo;</p>
+                {m.reply ? (
+                  <p className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">You replied: {m.reply.text}</p>
+                ) : (
+                  <p className="mt-2 text-sm font-medium text-accent">Awaiting your reply</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Visitor log */}
+      <section className="panel panel-pad">
+        <h2 className="eyebrow">Visitor log</h2>
+        {home.visitorLog.length === 0 ? (
+          <p className="mt-3 text-[15px] text-muted">No visits yet. Arrivals and house-rule checks will show here.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {[...home.visitorLog].reverse().slice(0, 20).map((v) => {
+              const rule = v.ruleId ? home.rules.find((r) => r.id === v.ruleId) : undefined;
+              return (
+                <li key={v.id} className="flex items-start justify-between gap-3 text-[15px]">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {v.event === "opened" && "Opened the link"}
+                      {v.event === "arrived" && "Arrived"}
+                      {v.event === "rule_check" && (rule?.text["en-IN"] ?? rule?.text[ownerLang] ?? "House rule")}
+                      {v.mode === "emergency" && <span className="ml-2 text-xs font-semibold text-danger">Emergency</span>}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {langInfo(v.visitorLang).name} · {timeAgo(v.at, now)}
+                    </p>
+                  </div>
+                  {v.result && (
+                    <span
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        v.result === "understood" ? "bg-accent-soft text-accent-ink" : "bg-danger-soft text-danger-ink"
+                      }`}
+                    >
+                      {v.result === "understood" ? "Understood" : "Not confirmed"}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* Route */}
+      <section className="panel panel-pad">
+        <h2 className="eyebrow">Your route · {langInfo(ownerLang).name}</h2>
+        <ol className="mt-4 flex flex-col">
+          {home.steps.map((s, i) => (
+            <li key={s.step_no} className="relative flex gap-3 pb-5 last:pb-0">
+              {i < home.steps.length - 1 && <span aria-hidden className="absolute left-[13px] top-8 h-[calc(100%-32px)] w-px bg-line" />}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">
+                {s.step_no}
+              </span>
+              <div className="min-w-0 pt-0.5">
+                <p className="text-[16px] leading-snug">{s.text[ownerLang]}</p>
+                {ownerLang !== "en-IN" && s.text["en-IN"] && <p className="mt-0.5 text-sm text-muted">{s.text["en-IN"]}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-sm">
+          <div>
+            <dt className="text-muted">Gate</dt>
+            <dd className="font-medium">{home.door.gate || "-"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Floor</dt>
+            <dd className="font-medium">{home.door.floor || "-"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Flat</dt>
+            <dd className="font-medium">{home.door.flat || "-"}</dd>
+          </div>
+          {home.door.notes && <dd className="col-span-3 text-muted">{home.door.notes}</dd>}
+        </dl>
+      </section>
+
+      {/* Rules */}
+      <section className="panel panel-pad">
+        <h2 className="eyebrow">House rules</h2>
+        {home.rules.length === 0 ? (
+          <p className="mt-3 text-[15px] text-muted">No house rules.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {home.rules.map((r) => (
+              <li key={r.id} className="flex flex-col gap-1.5">
+                <p className="text-[16px] leading-snug">{r.text[ownerLang]}</p>
+                {ownerLang !== "en-IN" && r.text["en-IN"] && <p className="text-sm text-muted">{r.text["en-IN"]}</p>}
+                <div className="flex flex-wrap gap-1.5">
+                  {r.important && <span className="rounded-md bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-ink">Important</span>}
+                  {r.tags.map((t) => (
+                    <span key={t} className="tag">{TAG_LABEL[t] ?? t}</span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

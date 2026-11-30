@@ -8,24 +8,32 @@ const config: Config = {
         sans: [
           '"Noto Sans"', '"Noto Sans Devanagari"', '"Noto Sans Kannada"', '"Noto Sans Bengali"',
           '"Noto Sans Tamil"', '"Noto Sans Telugu"', '"Noto Sans Malayalam"', '"Noto Sans Gujarati"',
-          '"Noto Sans Oriya"', '"Noto Sans Gurmukhi"', "system-ui", "sans-serif",
+          '"Noto Sans Oriya"', '"Noto Sans Gurmukhi"', "system-ui", "-apple-system", "Segoe UI", "sans-serif",
         ],
       },
       colors: {
-        ink: "#0b1220",
-        road: { DEFAULT: "#f59e0b", dark: "#b45309" },
-        go: "#15803d",
-        alert: "#b91c1c",
+        canvas: "#F7F7F5",
+        ink: { DEFAULT: "#111111", soft: "#3F3F3F" },
+        muted: "#6B6B6B",
+        line: "#E6E4E0",
+        accent: { DEFAULT: "#0B7A5E", soft: "#E7F3EF", ink: "#075943" },
+        danger: { DEFAULT: "#D92D20", soft: "#FEF0EF", ink: "#A51C12" },
       },
+      borderRadius: { xl: "14px", "2xl": "20px" },
       keyframes: {
-        pulsering: {
-          "0%": { boxShadow: "0 0 0 0 rgba(245,158,11,0.7)" },
-          "100%": { boxShadow: "0 0 0 28px rgba(245,158,11,0)" },
+        ring: {
+          "0%": { boxShadow: "0 0 0 0 rgba(11,122,94,0.45)" },
+          "100%": { boxShadow: "0 0 0 24px rgba(11,122,94,0)" },
         },
-        wave: { "0%,100%": { transform: "scaleY(0.3)" }, "50%": { transform: "scaleY(1)" } },
+        ringdanger: {
+          "0%": { boxShadow: "0 0 0 0 rgba(217,45,32,0.45)" },
+          "100%": { boxShadow: "0 0 0 24px rgba(217,45,32,0)" },
+        },
+        wave: { "0%,100%": { transform: "scaleY(0.35)" }, "50%": { transform: "scaleY(1)" } },
       },
       animation: {
-        pulsering: "pulsering 1.2s ease-out infinite",
+        ring: "ring 1.3s ease-out infinite",
+        ringdanger: "ringdanger 1.3s ease-out infinite",
         wave: "wave 0.9s ease-in-out infinite",
       },
     },

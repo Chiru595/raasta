@@ -3,6 +3,7 @@
 import path from "path";
 
 export function sarvamKey(): string | null {
+  if (process.env.RAASTA_FORCE_DEMO === "1") return null;
   const k = process.env.SARVAM_API_KEY?.trim();
   if (!k || k.startsWith("your_")) return null;
   return k;
