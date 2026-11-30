@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { onSpeaking } from "@/lib/client/voice";
+import { isSpeaking, onSpeaking } from "@/lib/client/voice";
 import type { MicState } from "./useMic";
 
 interface Props {
@@ -32,6 +32,8 @@ export default function MicButton({ state, level = 0, onStart, onStop, size = "x
   const startedByPress = useRef(false);
 
   useEffect(() => {
+    // Speech may already be playing when this button mounts (e.g. a prompt right after a screen change).
+    setSpeaking(isSpeaking());
     const off = onSpeaking(setSpeaking);
     return () => {
       off();
