@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 // Contexts where a one-word answer is normal (language names, yes/no, commands).
-const SHORT_OK = new Set(["language", "command", "confirm", "check", "landmark", "owner"]);
+const SHORT_OK = new Set(["language", "command", "confirm", "edit", "check", "landmark", "owner"]);
 
 /**
  * Speech to text. multipart: audio (16 kHz mono WAV), context, lang? (skip detection), keep=1 (store audio).

@@ -95,14 +95,32 @@ Return ONLY a JSON object:
 {"steps":[{"step_no":1,"landmark":"","action":"","distance_hint":"","text":"","text_en":"","quote":""}],
  "door":{"gate":"","floor":"","flat":"","notes":""}}
 Rules:
-- One step per turn or landmark, in order, starting from the main road. Usually 3 to 8 steps.
+- One step per landmark or turn, in order, starting from the main road. Never merge two landmarks
+  (e.g. a temple and a bus stop) into one step. Usually 4 to 8 steps.
+- Put floor, flat, lift and stairs details ONLY in "door", not in the steps; the last step is arriving at the gate/house.
 - "text": one short instruction sentence in the SAME language and script as the transcript.
 - "text_en": the same instruction in simple English.
 - "landmark", "action", "distance_hint": short English phrases. Keep proper nouns exactly as spoken (temple names, shop names, "2nd Cross"). Never correct or rename them.
 - Keep English words the owner used (gate, floor, cross, lift) unchanged inside "text".
 - "quote": the exact words from the transcript this step came from.
 - "door": gate description, floor, flat number and any notes (lift, stairs, bell). Use "" if not mentioned.
-- Never invent steps, distances or landmarks that are not in the transcript.`;
+- Never invent steps, distances or landmarks that are not in the transcript.
+- Speech transcripts are often one long sentence joined by commas: split it at every landmark or turn.
+
+Example transcript (Hindi): "मेन रोड पर मंदिर के पास लेफ्ट लो, दो सौ मीटर सीधा जाओ बस स्टॉप आएगा, उसके बाद सेकंड क्रॉस में राइट, मिल्क बूथ के आगे ब्लू गेट, थर्ड फ्लोर फ्लैट तीन सौ एक"
+Example output:
+{"steps":[
+ {"step_no":1,"landmark":"Temple","action":"Turn left","distance_hint":"","text":"मेन रोड पर मंदिर के पास लेफ्ट लो।","text_en":"On the main road, turn left at the temple.","quote":"मेन रोड पर मंदिर के पास लेफ्ट लो"},
+ {"step_no":2,"landmark":"Bus stop","action":"Go straight","distance_hint":"200 m","text":"दो सौ मीटर सीधा जाओ, बस स्टॉप आएगा।","text_en":"Go straight for 200 metres to the bus stop.","quote":"दो सौ मीटर सीधा जाओ बस स्टॉप आएगा"},
+ {"step_no":3,"landmark":"2nd Cross","action":"Turn right","distance_hint":"after the bus stop","text":"उसके बाद सेकंड क्रॉस में राइट।","text_en":"After that, turn right into 2nd Cross.","quote":"उसके बाद सेकंड क्रॉस में राइट"},
+ {"step_no":4,"landmark":"Blue gate","action":"Stop","distance_hint":"past the milk booth","text":"मिल्क बूथ के आगे ब्लू गेट।","text_en":"The blue gate, just past the milk booth.","quote":"मिल्क बूथ के आगे ब्लू गेट"}],
+ "door":{"gate":"Blue gate","floor":"3rd floor","flat":"301","notes":""}}`;
+
+/** Rough count of landmark/turn mentions, used to reject over-merged step lists. */
+function cueCount(t: string): number {
+  const cues = /(left|right|straight|ಎಡ|ಬಲ|ನೇರ|बाएँ|बाएं|दाएँ|दाएं|लेफ्ट|राइट|सीधा|सीधे|বাঁ|ডান|সোজা|இடது|வலது|నేరుగా|ఎడమ|కుడి|डावीकडे|उजवीकडे|ഇടത്|വലത്|ડાબ|જમણ|ਖੱਬੇ|ਸੱਜੇ|ବାମ|ଡାହାଣ|ದಾಟಿ|पार|পেরিয়ে|gate|ಗೇಟ್|गेट|গেট)/gi;
+  return (t.match(cues) ?? []).length;
+}
 
 function validRoute(x: unknown): string | null {
   const o = x as { steps?: unknown; door?: unknown };
@@ -128,6 +146,7 @@ function heuristicDoor(t: string): Door {
 }
 
 export async function parseRoute(transcript: string, lang: LangCode): Promise<RouteDraft> {
+  let strictChecks = 0;
   return tryLive(
     "parseRoute",
     async () => {
@@ -136,8 +155,18 @@ export async function parseRoute(transcript: string, lang: LangCode): Promise<Ro
           { role: "system", content: ROUTE_SYSTEM },
           { role: "user", content: `Language: ${lang}\nTranscript:\n${transcript}` },
         ],
-        validRoute,
-        { maxTokens: 2000 },
+        (x) => {
+          const base = validRoute(x);
+          if (base) return base;
+          // Strict on the first answer only: if a long route came back over-merged, ask once to split it.
+          if (strictChecks++ > 0) return null;
+          const steps = (x as { steps: LlmStep[] }).steps;
+          const want = Math.min(5, cueCount(transcript) - 2);
+          if (steps.length < want) return `only ${steps.length} steps, but the transcript mentions about ${want} landmarks or turns: split them, one step each`;
+          const mixed = steps.find((st) => cueCount(st.text.replace(/gate|ಗೇಟ್|गेट|গেট/gi, "")) >= 2);
+          return mixed ? `step ${mixed.step_no} combines two instructions ("${mixed.text}"): split it into separate steps` : null;
+        },
+        { maxTokens: 2500 },
       );
       const steps: Step[] = r.steps.map((s, i) => ({
         step_no: i + 1,
@@ -213,7 +242,8 @@ async function heuristicRoute(transcript: string, lang: LangCode): Promise<Route
 
 const EDIT_SYSTEM = `You edit a list of direction steps based on the owner's spoken correction.
 Return ONLY JSON: {"steps":[same shape as input],"door":{...},"changed_step":<number or null>}
-Rules: change only what the owner asked; keep all other steps exactly as they are; keep proper nouns as spoken;
+Rules: the owner may refer to a step by its number OR by its landmark ("after the bus stop it's 3rd cross, not 2nd cross");
+find the right step either way. Change only what the owner asked; keep all other steps exactly as they are; keep proper nouns as spoken;
 update both "text" (owner language) and "text_en" for the changed step. If the request is unclear, return the input unchanged with "changed_step": null.`;
 
 export async function applyEdit(
@@ -296,6 +326,7 @@ Return ONLY JSON: {"rules":[{"text":"","text_en":"","important":false,"tags":["a
 - "text": the rule as one short sentence in the SAME language and script as the transcript, without the "this is important" phrase.
 - "text_en": simple English.
 - "important": true only if the owner said the rule is important ("this is important", "zaroori", "ಮುಖ್ಯ", "জরুরি" or similar in any language).
+  The phrase applies ONLY to the rule spoken right before it (or the rule it is part of), never to later rules.
 - "tags": any of "delivery", "house_help", "all". Use "delivery" for parcels/food, "house_help" for maids/cooks, otherwise "all".
 - Never add rules the owner did not say.`;
 
