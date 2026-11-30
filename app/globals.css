@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #fffbeb; color: #0b1220; }
+body { -webkit-tap-highlight-color: transparent; }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-lg font-bold
+           min-h-[56px] transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-ink text-white; }
+  .btn-road { @apply btn bg-road text-ink; }
+  .btn-ghost { @apply btn border-2 border-ink bg-white text-ink; }
+  .btn-danger { @apply btn bg-alert text-white; }
+  .card { @apply rounded-3xl bg-white p-5 shadow-md ring-1 ring-black/5; }
+}

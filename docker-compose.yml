@@ -1,0 +1,18 @@
+services:
+  raasta:
+    build: .
+    image: raasta:latest
+    ports:
+      - "3000:3000"
+    # .env is optional: without it the app runs in demo mode.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - raasta-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  raasta-data:
