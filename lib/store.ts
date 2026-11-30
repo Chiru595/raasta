@@ -50,7 +50,7 @@ export async function getHome(id: string): Promise<Home | null> {
   await ensureDirs();
   try {
     const raw = await fs.readFile(homePath(id), "utf8");
-    return JSON.parse(raw) as Home;
+    return normalize(JSON.parse(raw) as Home);
   } catch {
     if (id === DEMO_HOME_ID) {
       const seeded = buildDemoHome();
@@ -59,6 +59,16 @@ export async function getHome(id: string): Promise<Home | null> {
     }
     return null;
   }
+}
+
+/** Fill fields added after a home was first saved, so older JSON keeps working. */
+function normalize(h: Home): Home {
+  h.relay = Array.isArray(h.relay) ? h.relay.filter((m) => m && "visitorId" in m) : [];
+  h.visitorLog = Array.isArray(h.visitorLog) ? h.visitorLog : [];
+  h.emergency = h.emergency ?? { active: false };
+  h.rules = h.rules ?? [];
+  if (!h.doorText) h.doorText = h.isDemo ? buildDemoHome().doorText : {};
+  return h;
 }
 
 export async function saveHome(home: Home): Promise<Home> {

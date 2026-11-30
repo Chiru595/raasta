@@ -6,6 +6,12 @@ import { langInfo } from "@/lib/languages";
 import { deliveryText, timeAgo } from "@/lib/format";
 import { formatDistance } from "@/lib/geo";
 import { useCopy } from "@/components/useCopy";
+import { useMic } from "@/components/useMic";
+import MicButton from "@/components/MicButton";
+import Conversations from "./Conversations";
+import { say } from "@/lib/client/voice";
+
+const EMERGENCY_WORDS = /emergen|ಎಮರ್ಜೆನ್ಸಿ|ತುರ್ತು|इमरजेंसी|इमर्जेंसी|आपात|ইমার্জেন্সি|জরুরি|அவசர|ఎమర్జెన్సీ|అత్యవసర|आणीबाणी|അടിയന്തര|ઇમરજન્સી|ਐਮਰਜੈਂਸੀ|ଜରୁରୀ|ambulance|एम्बुलेंस/i;
 
 interface Props {
   initial: Home;
@@ -19,6 +25,8 @@ const TAG_LABEL: Record<string, string> = { delivery: "Delivery", house_help: "H
 export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }: Props) {
   const [home, setHome] = useState<Home>(initial);
   const [now, setNow] = useState(() => Date.now());
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const mic = useMic();
   const ownerLang = home.ownerLang;
   const copy = useCopy();
 
@@ -71,7 +79,21 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
     }
   };
 
-  const unread = home.relay.filter((m) => !m.reply).length;
+  // Owner voice command: say "Emergency" (in any language) to start emergency mode.
+  const voiceCommand = async () => {
+    setVoiceNote(null);
+    const r = await mic.listen({ context: "owner", maxMs: 8000, silenceStopMs: 1200 });
+    if (r.kind !== "ok") {
+      setVoiceNote(r.kind === "silence" ? "Didn't hear anything." : "Too much noise. Try again closer to the phone.");
+      return;
+    }
+    if (EMERGENCY_WORDS.test(r.transcript)) {
+      await startEmergency();
+      say("Emergency link is ready. Share it with the ambulance.", "en-IN");
+    } else {
+      setVoiceNote(`Heard: "${r.transcript}". Say "Emergency" to start emergency mode.`);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,6 +143,16 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
         </button>
       )}
 
+      {!home.emergency.active && (
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+          <MicButton size="md" state={mic.state} level={mic.level} onStart={voiceCommand} onStop={mic.stop} label="Voice command" />
+          <div className="min-w-0 text-sm">
+            <p className="font-medium">{mic.state === "listening" ? "Listening…" : mic.state === "thinking" ? "Understanding…" : "Hands busy? Say \u201cEmergency\u201d"}</p>
+            <p className="truncate text-muted">{voiceNote ?? "Works in any language."}</p>
+          </div>
+        </div>
+      )}
+
       {/* Share */}
       <section className="panel panel-pad">
         <h2 className="eyebrow">Share your Raasta</h2>
@@ -151,36 +183,11 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
         </div>
       </section>
 
-      {/* Relay inbox */}
-      <section className="panel panel-pad">
-        <div className="flex items-center justify-between">
-          <h2 className="eyebrow">Questions from visitors</h2>
-          {unread > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">{unread} new</span>}
-        </div>
-        {home.relay.length === 0 ? (
-          <p className="mt-3 text-[15px] text-muted">
-            No questions yet. When the assistant can&apos;t answer a visitor, their question appears here in {langInfo(ownerLang).name}.
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-col divide-y divide-line">
-            {[...home.relay].reverse().map((m) => (
-              <li key={m.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between text-xs text-muted">
-                  <span>Visitor · {langInfo(m.visitorLang).name}</span>
-                  <span>{timeAgo(m.createdAt, now)}</span>
-                </div>
-                <p className="mt-1 text-[17px] font-medium">{m.questionOwner}</p>
-                <p className="text-sm text-muted">&ldquo;{m.question}&rdquo;</p>
-                {m.reply ? (
-                  <p className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">You replied: {m.reply.text}</p>
-                ) : (
-                  <p className="mt-2 text-sm font-medium text-accent">Awaiting your reply</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Conversations
+        home={home}
+        now={now}
+        onSent={(m) => setHome((h) => ({ ...h, relay: [...h.relay, m] }))}
+      />
 
       {/* Visitor log */}
       <section className="panel panel-pad">

@@ -13,8 +13,13 @@ export interface Step {
   distance_hint: string;
   /** Full spoken sentence for this step, keyed by language (owner's language + cached translations). */
   text: Localized;
-  /** Filename of the owner's original audio clip in DATA_DIR/audio, if recorded. */
+  /** Filename of the owner's original recording in DATA_DIR/audio, if recorded. */
   audio?: string;
+  /** Approximate span (seconds) of this step inside the owner's recording. */
+  audioStart?: number;
+  audioEnd?: number;
+  /** Exact words from the transcript this step came from (used to locate the audio span). */
+  quote?: string;
 }
 
 export interface Door {
@@ -32,24 +37,25 @@ export interface Rule {
   audio?: string;
 }
 
+/**
+ * One push-to-talk message between a visitor and the owner. Messages are grouped
+ * into a thread per visitorId. Each is stored in both languages so either side
+ * can read and hear it.
+ */
 export interface RelayMessage {
   id: string;
+  visitorId: string;
+  from: "visitor" | "owner";
+  /** "question" = the assistant was unsure and asked the owner; "talk" = direct talk to owner. */
+  kind: "question" | "talk";
   createdAt: string;
   visitorLang: LangCode;
-  /** What the visitor said, in their language. */
-  question: string;
-  /** The question translated into the owner's language. */
-  questionOwner: string;
-  questionEn: string;
+  /** Text in the speaker's own language. */
+  text: string;
+  textOwner: string;
+  textVisitor: string;
+  /** Speaker's original audio clip, if recorded. */
   audio?: string;
-  reply?: {
-    createdAt: string;
-    /** Owner's reply in the owner's language. */
-    text: string;
-    /** Reply translated into the visitor's language. */
-    textVisitor: string;
-    audio?: string;
-  };
 }
 
 export type RuleCheckResult = "understood" | "not_confirmed";
@@ -82,6 +88,8 @@ export interface Home {
   steps: Step[];
   door: Door;
   rules: Rule[];
+  /** One-line door summary ("2nd floor, flat 204. Lift on the left.") by language. */
+  doorText: Localized;
   relay: RelayMessage[];
   visitorLog: VisitorLogEntry[];
   emergency: EmergencyState;

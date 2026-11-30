@@ -82,6 +82,12 @@ export function buildDemoHome(): Home {
       flat: "204",
       notes: "Lift is on the left after the gate.",
     },
+    doorText: {
+      "kn-IN": "2nd floor, ಫ್ಲಾಟ್ 204. ಗೇಟ್ ಒಳಗೆ ಎಡಗಡೆ ಲಿಫ್ಟ್ ಇದೆ.",
+      "en-IN": "2nd floor, flat 204. The lift is on the left after the gate.",
+      "bn-IN": "2nd floor, ফ্ল্যাট 204। গেট দিয়ে ঢুকে বাঁদিকে লিফট।",
+      "hi-IN": "2nd floor, फ्लैट 204। गेट के अंदर बाईं ओर लिफ्ट है।",
+    },
     rules: [
       {
         id: "rule-parcel",
