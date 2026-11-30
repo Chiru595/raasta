@@ -1,51 +1,193 @@
-# Raasta (रास्ता)
+<p align="center">
+  <img src="docs/banner.jpg" alt="Raasta: directions to your door, in every visitor's language" width="100%" />
+</p>
 
-**Speak the way to your door once. Every visitor hears it in their own language, and can ask by voice instead of calling.**
+<p align="center">
+  <a href="https://raasta-atozz.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/Live_demo-raasta--atozz.vercel.app-0B7A5E?style=for-the-badge" /></a>
+  <a href="docs/Raasta-pitch-deck.pdf"><img alt="Pitch deck" src="https://img.shields.io/badge/Pitch_deck-PDF-111111?style=for-the-badge" /></a>
+  <img alt="Sarvam AI" src="https://img.shields.io/badge/Voice_by-Sarvam_AI-F59E0B?style=for-the-badge" />
+</p>
 
-Built for *India Runs on Voice* (Scaler x Wispr Flow): everyday access for all.
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-14-black?logo=nextdotjs" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
+  <img alt="Docker" src="https://img.shields.io/badge/docker_compose-up-2496ED?logo=docker&logoColor=white" />
+  <img alt="Vercel" src="https://img.shields.io/badge/deployed_on-Vercel-000?logo=vercel" />
+  <img alt="Languages" src="https://img.shields.io/badge/languages-11_Indian-0B7A5E" />
+  <img alt="No keys needed" src="https://img.shields.io/badge/runs_without_keys-demo_mode-6B6B6B" />
+</p>
 
-Maps get a delivery rider to the street. The last 200 metres ("left at the Ganesha temple, second cross, blue gate, lift on the left") lives in the owner's head and in their language. Riders, ambulance drivers, technicians and house help are often migrants who speak something else, so they end up calling. Raasta lets the owner say the route once, and turns it into a link that speaks it to anyone in their language.
+<h3 align="center">Speak the way to your door once.<br/>Every visitor hears it in their own language, and asks by voice instead of calling.</h3>
 
-## Features
+<p align="center"><i>Built for <b>India Runs on Voice</b> (Scaler × Wispr Flow): Everyday access for all.</i></p>
 
-**Owner (voice-first setup)**
-- Pick your language and tap the big mic. Speak the route for up to 2 minutes. Language is auto-detected.
-- An LLM turns the speech into structured steps plus door details (gate, floor, flat, lift). Proper nouns and English words such as "gate" and "2nd floor" are kept exactly as spoken.
-- **Read-back.** "I understood 5 steps. Step 1…". Numbers are read digit by digit ("flat 2 0 4"). Say "correct", or say a change such as "change step 3 to 3rd cross". Correct, Edit and Remove buttons are always available too.
-- Your original voice clip is kept for each step ("Hear owner say it").
-- Draggable map pin, starting from your current location.
-- House rules by voice. Saying "this is important" in any language flags a rule. Each rule is tagged for delivery, house help or everyone.
-- Share via link, QR code, WhatsApp, or a "Delivery note" you can paste into food and parcel apps.
-- **Dashboard.** A visitor message inbox (translated into your language, with optional read-aloud and voice replies), a visitor log with house-rule results, and a red **Emergency** button. You can also just say "Emergency".
+---
 
-**Visitor (no login, no install)**
-- "Say your language, or say anything." The language is detected and confirmed ("বাংলা, ঠিক আছে?"). Tap chips are a fallback, and saying a language name switches it at any time.
-- One step at a time: big text in the visitor's language, the owner's original words below, and auto-play audio. Voice commands work: "next / aage / porer ta", "repeat / phir se / aar ekbar".
-- Live map with the owner's pin, your blue dot and the distance.
-- **Ask by voice.** "Mandir pe hoon, ab kidhar?" The LLM sees *only* the owner's steps, the door details, the question and the visitor's GPS distance and bearing. It answers in at most 2 sentences or says it isn't sure. It never invents directions.
-- **Ask the owner** when the assistant isn't sure. The question is relayed in the owner's language, and the owner's voice reply comes back translated and spoken.
-- **Talk to the owner.** A push-to-talk conversation, translated both ways. It sits behind a quiet link at the bottom of the page as the last resort, for when the AI gets it wrong.
-- **Arrival** (within 50 m, "pahunch gaya", or a tap): house rules are played. For each important rule there's a spoken check question ("Where will you keep the parcel?"), the answer is judged, and the rule is repeated in simpler words if needed. The result is logged for the owner.
+## 🧭 The problem
 
-**Emergency mode** (`/r/<id>?mode=emergency`)
-- Red theme. Floor and lift are announced first, then the whole route plays without waiting, and house rules are skipped.
-- Within 200 m, the driver's distance is sent to the owner, whose dashboard shows "Driver is 150 m away".
+Maps get a delivery rider to the **street**. The last 200 metres ("left at the Ganesha temple, second cross after the bus stop, blue gate, lift on the left") live in the owner's head, and in the owner's language.
 
-**When things go wrong**
+Riders, ambulance drivers, technicians and house help are often migrants who speak something else. So they **call**, again and again. In an emergency, those calls cost minutes.
+
+**Raasta** lets the owner say the route once, and turns it into a link that speaks it to anyone, in their language.
+
+## ✨ How it works
+
+```mermaid
+flowchart LR
+    A["🏠 Owner speaks the route once<br/><i>any of 11 languages</i>"] --> B["🧠 Raasta structures it<br/>steps + gate, floor, flat"]
+    B --> C["🔁 Read back<br/>fix it by voice"]
+    C --> D["🔗 One link · QR code"]
+    D --> E["🛵 Visitor opens it<br/>no app, no login"]
+    E --> F["🗣️ Hears every step<br/>in their own language"]
+    F --> G["❓ Asks by voice"]
+    G --> H["📍 Arrives<br/>house-rule check"]
+```
+
+<p align="center"><img src="docs/screens-owner.jpg" alt="Owner flow: speak in Kannada, read back with a voice correction, share link and QR code" width="100%" /></p>
+<p align="center"><img src="docs/screens-visitor.jpg" alt="Visitor flow: language detection, Bengali steps with live map, talk to owner, Hindi emergency mode, owner sees driver distance" width="100%" /></p>
+
+<p align="center"><sub>Real screens, recorded live on the deployed app: an owner in Kannada, a Bengali-speaking rider and a Hindi-speaking ambulance driver.</sub></p>
+
+## 🚀 Features
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🏠 Owner
+- **Voice-first setup.** Tap the big mic and talk for up to 2 minutes; the language is auto-detected
+- An LLM turns free-flowing speech into **clean steps** plus door details (gate, floor, flat, lift)
+- **Read-back:** "I understood 5 steps…", with numbers read digit by digit ("flat 2 0 4")
+- **Fix by voice:** "third cross, not second". Correct, Edit and Remove buttons are always there too
+- Your **original voice clip** is kept for each step
+- Draggable **map pin**
+- **House rules by voice**; "this is important" flags one
+- Share via **link, QR, WhatsApp**, or a delivery-app note
+
+</td>
+<td width="33%" valign="top">
+
+### 🛵 Visitor
+- **No login, no install.** Just a link
+- "Say your language, **or say anything**": detected and confirmed
+- One step at a time: big text in their language, the owner's words below, **auto-play audio**
+- Voice commands: *next / aage / porer ta*, *repeat / phir se*
+- **Live map** with the owner's pin and the visitor's dot
+- **Ask by voice:** "Mandir pe hoon, ab kidhar?" Answers come only from the owner's route and GPS
+- **Talk to the owner:** push-to-talk, translated both ways
+- **Arrival check:** a spoken question for important rules, logged as *Understood*
+
+</td>
+<td width="33%" valign="top">
+
+### 🚑 Emergency
+- A big red button, or just **say "Emergency"** on the dashboard
+- Shares a priority link (Web Share, WhatsApp, copy)
+- **Floor and lift first**, then the whole route **auto-plays**, with no taps
+- House rules skipped
+- Within 200 m, the owner sees **"Driver is 150 m away"**
+
+### 📋 Dashboard
+- Visitor messages in **your** language, read aloud
+- **Reply by voice**; the visitor hears it in theirs
+- **Visitor log** with rule-check results
+- **Clear history** in one tap
+
+</td>
+</tr>
+</table>
+
+## 🗣️ What happens when a visitor asks a question
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant V as 📱 Visitor's phone
+    participant R as ⚙️ Raasta API
+    participant S as 🧠 Sarvam AI
+    V->>V: Record 16 kHz WAV in the browser (voice-activity detection)
+    V->>R: Audio + distance and bearing to the pin
+    R->>S: Saaras v4: speech-to-text, auto language
+    R->>S: Mayura: translate the question to English
+    R->>S: Sarvam-105B: answer ONLY from the owner's steps + GPS
+    alt Answer is in the owner's route
+        R->>S: Mayura: translate into the visitor's language
+        R->>S: Bulbul v3: speak it (cached per sentence)
+        R-->>V: Spoken answer + large text
+    else Too vague
+        R-->>V: "Are you at the bus stop or at 2nd Cross?"
+    else Not in the data
+        R-->>V: "I'm not sure. Shall I ask the owner?"
+        V->>R: Yes: relay to the owner, translated
+    end
+```
+
+## 🛡️ Built for the real street
+
+Every failure mode has a spoken fallback:
+
+```mermaid
+flowchart TD
+    S(["Visitor speaks"]) --> Q{"Heard clearly?"}
+    Q -->|yes| OK["Command, question or language switch"]
+    Q -->|"noise / under 2 words"| N["'Too much noise, hold the phone closer'<br/>in their language"]
+    N -->|2 failures| B["4 big buttons<br/>Next · Repeat · Ask owner · Show map"]
+    Q -->|8 s of silence| T["'Tap the mic when ready'"]
+    G{"GPS?"} -->|denied| L["'Which landmark can you see?'<br/>matched to a step"]
+    NET{"Network?"} -->|weak or offline| C["Steps + audio replay<br/>from the phone's cache"]
+    AI{"Sarvam or API error?"} -->|yes| F["Friendly message + on-screen text<br/>+ the browser's own voice"]
+```
+
 | Situation | What Raasta does |
 |---|---|
 | Noise, empty, under 2 words or low confidence | "Too much noise, hold the phone closer" in the user's language. After 2 failures, 4 big buttons appear: Next, Repeat, Ask owner, Show map |
 | Silence for 8 s | "Tap the mic when ready" and stops listening |
-| Vague question | One either-or question built from two real landmarks: "Are you at the Bus stop or at the 2nd Cross?" |
+| Vague question | One either-or question built from two real landmarks |
 | GPS denied | "Which landmark can you see?", matched to a step, and the route continues from there |
-| Weak network | Step text is cached in localStorage and audio in the Cache API, so steps replay offline |
-| Any Sarvam or API error | A friendly message in the user's language, on-screen text, and the browser's speechSynthesis. Never a stack trace |
+| Weak network | Step text in localStorage and audio in the Cache API, so steps replay offline |
+| Code-mixed speech | Kanglish and Hinglish accepted; "gate" and "second floor" stay as they are |
 | Unsupported language (e.g. Assamese) | Falls back to Bengali, then Hindi, and says so |
-| The AI is wrong | Talk to the owner directly (push-to-talk, translated) |
+| Any Sarvam or API error | A friendly message in the user's language, on-screen text and the browser's voice. Never a stack trace |
+| The AI is wrong | **Talk to the owner** directly: push-to-talk, translated |
 
-Supported languages: Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Malayalam, Gujarati, Odia, Punjabi and English.
+## 🏗️ Architecture
 
-## How to run
+```mermaid
+flowchart LR
+    subgraph Phone["📱 Phone browser · no install"]
+        UI["Owner · Visitor · Emergency pages"]
+        REC["Web Audio recorder<br/>16 kHz mono WAV + VAD"]
+        OFF["Cache API + localStorage<br/>offline steps & audio"]
+    end
+    subgraph Server["⚙️ Next.js API routes"]
+        API["/api/stt · /api/tts · /api/homes/…"]
+        AI["lib/ai.ts<br/>LLM tasks + fallbacks"]
+        SV["lib/sarvam.ts<br/>key stays server-side"]
+        KV["lib/kv.ts"]
+    end
+    subgraph Sarvam["🧠 Sarvam AI · one key"]
+        S1["Saaras v4<br/>speech-to-text"]
+        S2["Mayura<br/>translation"]
+        S3["Bulbul v3<br/>voice"]
+        S4["Sarvam-105B<br/>LLM"]
+    end
+    UI <--> API
+    REC --> API
+    API --> AI --> SV
+    SV --> S1 & S2 & S3 & S4
+    API --> KV
+    KV --> RD[("Upstash Redis<br/>on Vercel")]
+    KV --> FS[("JSON files<br/>Docker volume")]
+    UI --> OSM["🗺️ OpenStreetMap tiles"]
+```
+
+- **One AI provider, one key.** Every Sarvam call lives in [`lib/sarvam.ts`](lib/sarvam.ts), on the server.
+- **AI with fallbacks.** [`lib/ai.ts`](lib/ai.ts) handles route parsing, voice edits, rule parsing, grounded Q&A, check questions and answer judging, and each has a deterministic fallback for demo mode or API failures.
+- **Pay once per sentence.** Every translation and voice clip is cached by content hash, so the next visitor in the same language costs nothing.
+- **Storage that fits the host.** [`lib/kv.ts`](lib/kv.ts) uses Upstash Redis on Vercel, where the filesystem is ephemeral, and JSON files in Docker. Messages and logs are append-only lists, so concurrent writers never overwrite each other.
+
+## ⚡ Quick start
 
 ```bash
 docker compose up --build
@@ -53,7 +195,7 @@ docker compose up --build
 
 Then open **http://localhost:3000**.
 
-No API key or `.env` is needed. Without `SARVAM_API_KEY` the app runs in **demo mode** (a small banner says so). Everything works end to end with preset voice transcripts, canned translations and the browser's own voice, using a seeded Bengaluru home recorded in Kannada with a Bengali-speaking test visitor.
+> **No API key or `.env` needed.** Without `SARVAM_API_KEY` the app runs in **demo mode** (a small banner says so). Everything works end to end with preset voice transcripts, canned translations and the browser's own voice, using a seeded Bengaluru home recorded in Kannada with a Bengali-speaking test visitor.
 
 To use live Sarvam voice:
 
@@ -62,56 +204,81 @@ cp .env.example .env    # put your key in SARVAM_API_KEY
 docker compose up --build
 ```
 
-**Demo walkthrough**
+<details>
+<summary><b>🎬 Demo walkthrough (2 minutes)</b></summary>
+
 1. Click **Try the visitor demo** and tap the mic. In demo mode any speech is read as "Bangla". Confirm, then listen to step 1.
 2. Tap the mic and ask anything. The demo cycles through "I'm at the temple" (answered), "I'm at the bus stop" (answered) and a parking question (not sure, so it offers to ask the owner).
 3. Open **/owner/demo-blr** in another tab to see the question, reply by voice, and watch it reach the visitor.
 4. Tap **I've arrived** for the house-rule check. Tap **Emergency** on the dashboard and open the link.
 5. **Reset demo** at the bottom of the dashboard clears messages and visits.
 
-**Phones:** mic and GPS need HTTPS. Run a tunnel (for example `ngrok http 3000`) and set `PUBLIC_BASE_URL` to the tunnel URL so share links and QR codes point to it.
+</details>
 
-**Local development without Docker:** `npm install && npm run dev`.
+<details>
+<summary><b>📱 Testing on a phone</b></summary>
 
-**Deploying on Vercel:** import the repo, connect an Upstash Redis store (Storage → Upstash, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), and add `SARVAM_API_KEY` plus a `SARVAM_DAILY_LIMIT`. Without Redis, Vercel's ephemeral filesystem can't keep owner–visitor messages between requests.
+The mic and GPS need HTTPS. Run a tunnel (for example `ngrok http 3000`) and set `PUBLIC_BASE_URL` to the tunnel URL so share links and QR codes point to it. Or use the live deployment: **https://raasta-atozz.vercel.app**.
 
-## Environment variables
+</details>
+
+<details>
+<summary><b>▲ Deploying on Vercel</b></summary>
+
+Import the repo, connect an Upstash Redis store (Storage → Upstash, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`), then add `SARVAM_API_KEY` and a `SARVAM_DAILY_LIMIT`. Set the function region to Mumbai (`bom1`) so the app sits close to Sarvam. Without Redis, Vercel's ephemeral filesystem can't keep owner–visitor messages between requests.
+
+</details>
+
+Local development without Docker: `npm install && npm run dev`.
+
+## 🔧 Environment variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `SARVAM_API_KEY` | No | none | Sarvam AI key. One key powers speech-to-text, translation, text-to-speech and the LLM. If missing, the app runs in demo mode. |
-| `PUBLIC_BASE_URL` | No | the request's host | Base URL used in share links and QR codes. |
-| `DATA_DIR` | No | `/app/data` | JSON store, audio clips and the translation and voice cache. This is a Docker volume. |
-| `RAASTA_FORCE_DEMO` | No | `0` | Set to `1` to force demo mode even when a key is set (useful for saving credits). |
-| `SARVAM_DAILY_LIMIT` | No | `0` (no cap) | Daily cap on live Sarvam calls for public deployments. Over the cap the app falls back to on-screen text and the browser's voice. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | No | none | Upstash Redis REST credentials. When set (Vercel), storage uses Redis instead of files. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work. |
-| `SARVAM_STT_MODEL`, `SARVAM_MT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_LLM_MODEL` | No | see below | Optional model overrides. |
+| `SARVAM_API_KEY` | No | none | Sarvam AI key. It powers speech-to-text, translation, text-to-speech and the LLM. If missing, the app runs in demo mode |
+| `PUBLIC_BASE_URL` | No | the request's host | Base URL used in share links and QR codes |
+| `DATA_DIR` | No | `/app/data` | JSON store, audio clips and the translation and voice cache (a Docker volume) |
+| `RAASTA_FORCE_DEMO` | No | `0` | Set to `1` to force demo mode even when a key is set (saves credits while testing) |
+| `SARVAM_DAILY_LIMIT` | No | `0` (no cap) | Daily cap on live Sarvam calls for public deployments. Over the cap, the app falls back to on-screen text and the browser's voice |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | No | none | Upstash Redis REST credentials. When set (Vercel), storage uses Redis instead of files. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work |
+| `SARVAM_STT_MODEL`, `SARVAM_MT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_LLM_MODEL` | No | see below | Optional model overrides |
 
-## Tech
+## 🧰 Tech
 
-- **Next.js 14** (App Router, TypeScript). One app for the UI and the API routes, in one container on `node:20-slim` with standalone output.
-- **Tailwind CSS**. Mobile-first, minimal, high contrast. Noto Sans for all Indian scripts.
-- **Sarvam AI**, all server-side in [`lib/sarvam.ts`](lib/sarvam.ts), so the key never reaches the browser:
-  - Speech-to-text: `saaras:v4` at `/speech-to-text` with `language_code=unknown` for auto-detection. Recordings longer than 30 s are split into chunks on the server.
-  - Translation: `mayura:v1` at `/translate`.
-  - Text-to-speech: `bulbul:v3` at `/text-to-speech`.
-  - LLM: `sarvam-105b` at `/v1/chat/completions` in JSON mode, with schema validation and one retry.
-  - Every translation and voice clip is cached on disk by content hash, so each sentence is paid for once.
-- **AI with fallbacks** ([`lib/ai.ts`](lib/ai.ts)). Route parsing, voice edits, rule parsing, grounded Q&A, check questions and answer judging each have a deterministic fallback, used in demo mode or if the API fails.
-- **Browser audio.** The Web Audio API records 16 kHz mono WAV in the browser, with voice-activity detection. No ffmpeg on the server.
-- **Leaflet and react-leaflet** with OpenStreetMap tiles (no key needed). **qrcode** for QR codes.
-- **Storage** ([`lib/kv.ts`](lib/kv.ts)): JSON files in `/app/data` under Docker (atomic writes, per-key locks), or Upstash Redis over REST on Vercel, where the filesystem is ephemeral. Messages and logs are append-only lists, so concurrent writers never overwrite each other. No database server and no native modules.
+| Layer | Choice |
+|---|---|
+| App | **Next.js 14** (App Router, TypeScript): UI and API routes in one container on `node:20-slim` (standalone output) |
+| UI | **Tailwind CSS**, mobile-first, high contrast; Noto Sans for all Indian scripts |
+| Speech-to-text | Sarvam **Saaras v4** with `language_code=unknown` for auto-detection; recordings longer than 30 s are split into chunks on the server |
+| Translation | Sarvam **Mayura**, pivoting through the clean English the LLM writes for each step |
+| Voice | Sarvam **Bulbul v3** |
+| LLM | **Sarvam-105B** in JSON mode, with schema validation and one retry |
+| Audio capture | Web Audio API: 16 kHz mono WAV recorded in the browser, with voice-activity detection. No ffmpeg on the server |
+| Maps | **Leaflet** + react-leaflet with **OpenStreetMap** tiles (no key) |
+| Storage | Upstash Redis (Vercel) or JSON files (Docker). No database server, no native modules |
+| Sharing | `qrcode` for QR codes, the Web Share API, WhatsApp links |
 
-## Project layout
+**Languages:** Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Malayalam, Gujarati, Odia, Punjabi and English. Unsupported ones (for example Assamese) fall back to Bengali, then Hindi, and the app says so.
+
+## 📁 Project layout
 
 ```
-app/                    pages (landing, owner setup and dashboard, visitor) and API routes
-  api/stt|tts|translate   speech and translation endpoints
-  api/route|rules         owner transcript -> structured steps and rules
-  api/homes/[id]/...      localize, ask, landmark, relay, location, log, check, judge, emergency
-components/             MicButton, MapView, owner wizard and dashboard, visitor app and talk sheet
-lib/sarvam.ts           the only place that talks to Sarvam
-lib/ai.ts               LLM tasks plus fallbacks
-lib/i18n.ts             pre-translated UI and voice prompts for 11 languages, voice commands
-lib/client/             WAV recorder, voice playback with cache, fetch helpers
+app/                       pages (landing, owner setup + dashboard, visitor) and API routes
+  api/stt | tts | translate  speech and translation endpoints
+  api/route | rules          owner transcript -> structured steps and rules
+  api/homes/[id]/…           localize, ask, landmark, relay, location, log, check, judge, emergency, clear
+components/                MicButton, MapView, owner wizard + dashboard, visitor app + talk sheet
+lib/sarvam.ts              the only place that talks to Sarvam (with a cache and a daily cap)
+lib/ai.ts                  LLM tasks + deterministic fallbacks
+lib/kv.ts                  Redis REST or JSON-file storage
+lib/i18n.ts                pre-translated UI and voice prompts for 11 languages, voice commands
+lib/client/                WAV recorder, voice playback with offline cache, fetch helpers
+docs/                      README images and the pitch deck
 ```
+
+---
+
+<p align="center">
+  <b>Raasta</b>: everyday access, in every language.<br/>
+  <sub>Built for India Runs on Voice · Voice by <a href="https://www.sarvam.ai">Sarvam AI</a> · Maps © OpenStreetMap contributors</sub>
+</p>
