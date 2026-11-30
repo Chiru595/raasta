@@ -119,7 +119,7 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
               target="_blank"
               rel="noreferrer"
             >
-              Send on WhatsApp
+              WhatsApp
             </a>
             <button className="btn-secondary btn-sm" onClick={() => copy(emergencyMessage, "emergency")}>
               {copy.copied === "emergency" ? "Copied" : "Copy message"}
@@ -283,6 +283,21 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
           </ul>
         )}
       </section>
+
+      {home.isDemo && (
+        <div className="flex items-center justify-between rounded-2xl border border-dashed border-line px-4 py-3 text-sm">
+          <span className="text-muted">Demo home. Clear messages and visits?</span>
+          <button
+            className="font-semibold underline underline-offset-4"
+            onClick={async () => {
+              await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
+              window.location.reload();
+            }}
+          >
+            Reset demo
+          </button>
+        </div>
+      )}
     </div>
   );
 }

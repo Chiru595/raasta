@@ -221,6 +221,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       setCaption({ main: door, sub: owner !== lang ? loc(home.doorText, owner) : undefined, tone: "warn" });
       await say(door, lang);
     }
+    setCaption(null);
     for (let i = 0; i < total; i++) {
       if (run !== playRun.current) return;
       setIdx(i);
