@@ -370,11 +370,12 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         chooseLanguage(named);
         return;
       }
+      const yn = pending?.kind === "askOwner" && words <= 4 ? matchCommand(text, ["yes", "no"]) : null;
       const cmd = words <= 4 ? matchCommand(text) : null;
-      if (pending?.kind === "askOwner" && (cmd === "yes" || cmd === "no")) {
+      if (pending?.kind === "askOwner" && yn) {
         const p = pending;
         setPending(null);
-        if (cmd === "yes") {
+        if (yn === "yes") {
           if (await sendToOwner(p.question, "question", p.audio)) await sayPhrase("waitingOwner", lang, "info");
         } else setCaption(null);
         return;

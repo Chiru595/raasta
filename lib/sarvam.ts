@@ -198,7 +198,11 @@ const DEMO_STT: Record<string, { text: string; lang: string }[]> = {
     },
   ],
   confirm: [{ text: "ಸರಿ, correct", lang: "kn-IN" }],
-  edit: [{ text: "Step 3 change to 3rd Cross", lang: "kn-IN" }],
+  // Read-back turn: first a spoken correction, then "correct".
+  edit: [
+    { text: "Step 3 change to 3rd Cross", lang: "kn-IN" },
+    { text: "ಸರಿ, correct", lang: "kn-IN" },
+  ],
   rules: [
     {
       text: "ಪಾರ್ಸೆಲ್ ಅನ್ನು ಸೆಕ್ಯುರಿಟಿ ಗಾರ್ಡ್ ಹತ್ತಿರ ಕೊಡಿ, ಬಾಗಿಲ ಬಳಿ ಇಡಬೇಡಿ, ಇದು ಮುಖ್ಯ. ರಾತ್ರಿ 9 ಗಂಟೆಯ ನಂತರ ಬೆಲ್ ಒತ್ತಬೇಡಿ, ಕಾಲ್ ಮಾಡಿ.",

@@ -8,7 +8,7 @@ import { langInfo } from "@/lib/languages";
 
 export const dynamic = "force-dynamic";
 
-export default async function OwnerPage({ params }: { params: { id: string } }) {
+export default async function OwnerPage({ params, searchParams }: { params: { id: string }; searchParams: { new?: string } }) {
   const home = await getHome(params.id);
   if (!home) notFound();
 
@@ -23,6 +23,12 @@ export default async function OwnerPage({ params }: { params: { id: string } }) 
         <Brand />
         <span className="text-sm text-muted">Owner</span>
       </header>
+      {searchParams.new === "1" && (
+        <div className="mb-4 mt-2 rounded-2xl bg-accent-soft px-4 py-3 text-accent-ink ring-1 ring-accent/20" role="status">
+          <p className="font-semibold">Your Raasta is ready.</p>
+          <p className="text-sm">Share the link below, or paste it into your delivery apps&apos; instructions.</p>
+        </div>
+      )}
       <div className="mb-5 mt-2">
         <h1 className="text-2xl font-bold tracking-tight">{home.label}</h1>
         <p className="mt-1 text-sm text-muted">

@@ -149,8 +149,12 @@ export class Recorder {
   }
 
   cancel() {
+    if (this.stopped) return;
     this.stopped = true;
     this.teardown();
+    this.chunks = [];
+    // Resolve so anyone awaiting result() is released (an empty, too-short recording = cancelled).
+    this.resolveFinish?.({ wav: new Blob([], { type: "audio/wav" }), durationMs: 0, hadSpeech: false, reason: "manual" });
   }
 
   private teardown() {
