@@ -16,7 +16,9 @@ function missing(loc: Localized, lang: LangCode) {
 
 async function fill(loc: Localized, ownerLang: LangCode, lang: LangCode) {
   if (!missing(loc, lang)) return;
-  const src = loc[ownerLang] ? ownerLang : "en-IN";
+  // Pivot through the clean English the LLM wrote for each step/rule: Indic-to-Indic direct
+  // translation is noticeably less reliable (e.g. negations and numbers in house rules).
+  const src = loc["en-IN"] ? "en-IN" : ownerLang;
   const text = loc[src] ?? loc["en-IN"] ?? "";
   if (!text) return;
   try {
