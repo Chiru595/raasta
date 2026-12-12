@@ -9,6 +9,10 @@ const browserOnly = new Set<string>(); // texts the server told us to speak loca
 let audioEl: HTMLAudioElement | null = null;
 let token = 0; // bumps on every new playback (interrupts the current one)
 let chain = 0; // bumps on stopAll (also cancels a running sayAll sequence)
+// Resolves the clip that is playing right now. Pausing an <audio> element fires no "ended"
+// event, so without this an interrupted clip's promise would never settle and any flow
+// awaiting it (arrival checks, sayAll) would hang in live mode.
+let settleCurrent: (() => void) | null = null;
 
 type Listener = (speaking: boolean) => void;
 const listeners = new Set<Listener>();
@@ -56,6 +60,9 @@ function interrupt() {
     audioEl.pause();
     audioEl.removeAttribute("src");
   }
+  const settle = settleCurrent;
+  settleCurrent = null;
+  settle?.();
   setSpeaking(false);
 }
 
@@ -65,34 +72,38 @@ export function stopAll() {
   interrupt();
 }
 
-function playBlobOrUrl(src: string, start?: number, end?: number, my = token): Promise<void> {
+/** Resolves true when the clip ended or was interrupted, false if it could not be played. */
+function playBlobOrUrl(src: string, start?: number, end?: number, my = token): Promise<boolean> {
   return new Promise((resolve) => {
     if (!audioEl) audioEl = new Audio();
     const el = audioEl;
     el.src = src;
     let done = false;
-    const finish = () => {
+    const finish = (played = true) => {
       if (done) return;
       done = true;
+      if (settleCurrent === finish) settleCurrent = null;
       el.ontimeupdate = null;
       el.onended = null;
       el.onerror = null;
-      resolve();
+      el.onloadedmetadata = null;
+      resolve(played);
     };
-    el.onended = finish;
-    el.onerror = finish;
+    settleCurrent = finish;
+    el.onended = () => finish(true);
+    el.onerror = () => finish(false);
     if (end !== undefined) {
       el.ontimeupdate = () => {
         if (el.currentTime >= end || my !== token) {
           el.pause();
-          finish();
+          finish(true);
         }
       };
     }
     el.onloadedmetadata = () => {
       if (start) el.currentTime = start;
     };
-    el.play().catch(finish);
+    el.play().catch(() => finish(false));
   });
 }
 
@@ -105,13 +116,14 @@ export async function say(text: string, lang: LangCode): Promise<void> {
   try {
     const clip = await cachedClip(text, lang);
     if (my !== token) return;
+    let played = false;
     if (clip) {
       const url = URL.createObjectURL(clip);
-      await playBlobOrUrl(url, undefined, undefined, my);
+      played = await playBlobOrUrl(url, undefined, undefined, my);
       URL.revokeObjectURL(url);
-    } else {
-      await speakBrowser(text, lang);
     }
+    // No clip (demo mode, Sarvam down) or it failed to decode/play: use the browser's own voice.
+    if (!played && my === token) await speakBrowser(text, lang);
   } finally {
     if (my === token) setSpeaking(false);
   }

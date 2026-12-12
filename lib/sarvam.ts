@@ -252,25 +252,28 @@ export async function stt(wav: Buffer, opts: { context?: string; lang?: LangCode
   }
 
   const pieces = splitWav(wav, 28);
-  const texts: string[] = [];
   let language: string | null = opts.lang ?? null;
   let confidence: number | null = null;
-  for (const piece of pieces) {
+  const transcribePiece = async (piece: Buffer, languageCode: string) => {
     const form = new FormData();
     form.append("file", new Blob([new Uint8Array(piece)], { type: "audio/wav" }), "audio.wav");
     form.append("model", STT_MODEL);
     form.append("mode", STT_MODE);
-    // First piece auto-detects; later pieces reuse the detected language for consistency.
-    form.append("language_code", language ?? "unknown");
-    const r = (await call("/speech-to-text", { body: form })) as {
+    form.append("language_code", languageCode);
+    return (await call("/speech-to-text", { body: form })) as {
       transcript?: string;
       language_code?: string | null;
       language_probability?: number | null;
     };
-    if (r.transcript) texts.push(r.transcript.trim());
-    if (!language && r.language_code) language = r.language_code;
-    if (confidence === null && typeof r.language_probability === "number") confidence = r.language_probability;
-  }
+  };
+  // The first piece auto-detects the language; the rest (long owner recordings) reuse it and
+  // run in parallel, so a 2-minute route takes about as long as two short requests.
+  const first = await transcribePiece(pieces[0], language ?? "unknown");
+  if (!language && first.language_code) language = first.language_code;
+  if (typeof first.language_probability === "number") confidence = first.language_probability;
+  // Only Sarvam-supported codes are valid hints; an odd detection falls back to auto-detect.
+  const rest = await Promise.all(pieces.slice(1).map((p) => transcribePiece(p, isLangCode(language) ? language : "unknown")));
+  const texts = [first, ...rest].map((r) => r.transcript?.trim() ?? "").filter(Boolean);
   return { transcript: texts.join(" ").trim(), language, confidence, durationSec, rms, demo: false };
 }
 

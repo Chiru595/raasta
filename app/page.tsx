@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Brand from "@/components/Brand";
+import MyHomes from "@/components/owner/MyHomes";
 import { DEMO_HOME_ID } from "@/lib/constants";
 import { LANGS } from "@/lib/languages";
 
@@ -40,6 +41,8 @@ export default function Landing() {
             ))}
           </div>
         </section>
+
+        <MyHomes />
 
         <section className="flex flex-col gap-3">
           <Link href="/owner/new" className="btn-primary h-14 text-[17px]">

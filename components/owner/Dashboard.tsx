@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Home } from "@/lib/types";
+import type { OwnerHome } from "@/lib/types";
 import { langInfo } from "@/lib/languages";
 import { deliveryText, timeAgo } from "@/lib/format";
 import { formatDistance } from "@/lib/geo";
 import { useCopy } from "@/components/useCopy";
+import { getJSON, ownerHeaders, postJSON } from "@/lib/client/api";
+import { rememberHome } from "@/lib/client/owner";
 import { useMic } from "@/components/useMic";
 import MicButton from "@/components/MicButton";
 import Conversations from "./Conversations";
@@ -14,7 +16,10 @@ import { say } from "@/lib/client/voice";
 const EMERGENCY_WORDS = /emergen|ಎಮರ್ಜೆನ್ಸಿ|ತುರ್ತು|इमरजेंसी|इमर्जेंसी|आपात|ইমার্জেন্সি|জরুরি|அவசர|ఎమర్జెన్సీ|అత్యవసర|आणीबाणी|അടിയന്തര|ઇમરજન્સી|ਐਮਰਜੈਂਸੀ|ଜରୁରୀ|ambulance|एम्बुलेंस/i;
 
 interface Props {
-  initial: Home;
+  initial: OwnerHome;
+  /** Private owner key (null for the demo home and homes made before owner keys). */
+  ownerKey: string | null;
+  ownerUrl: string | null;
   shareUrl: string;
   emergencyUrl: string;
   qrDataUrl: string;
@@ -22,46 +27,45 @@ interface Props {
 
 const TAG_LABEL: Record<string, string> = { delivery: "Delivery", house_help: "House help", all: "Everyone" };
 
-export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }: Props) {
-  const [home, setHome] = useState<Home>(initial);
+export default function Dashboard({ initial, ownerKey, ownerUrl, shareUrl, emergencyUrl, qrDataUrl }: Props) {
+  const [home, setHome] = useState<OwnerHome>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const mic = useMic();
   const ownerLang = home.ownerLang;
   const copy = useCopy();
 
-  // Poll for relay messages, visitor log and emergency proximity.
+  // This phone created the home: remember it so the owner can reopen the dashboard later.
+  useEffect(() => {
+    if (ownerKey) rememberHome({ id: initial.id, key: ownerKey, label: initial.label });
+  }, [ownerKey, initial.id, initial.label]);
+
+  // Poll for relay messages, visitor log and emergency proximity, only while the tab is visible.
   useEffect(() => {
     let alive = true;
     const tick = async () => {
-      try {
-        const r = await fetch(`/api/homes/${home.id}/owner`, { cache: "no-store" });
-        const j = await r.json();
-        if (alive && j.ok) setHome(j.home);
-      } catch {
-        /* offline: keep last state */
-      }
+      if (document.visibilityState === "hidden") return;
+      const r = await getJSON<{ home: OwnerHome }>(`/api/homes/${home.id}/owner`, 8000, ownerHeaders(ownerKey));
+      if (alive && r.ok) setHome(r.home);
       if (alive) setNow(Date.now());
     };
     const t = setInterval(tick, 3000);
+    const onVisible = () => document.visibilityState === "visible" && tick();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [home.id]);
+  }, [home.id, ownerKey]);
 
   const setEmergency = useCallback(
     async (active: boolean) => {
-      const r = await fetch(`/api/homes/${home.id}/emergency`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active }),
-      }).catch(() => null);
-      const j = await r?.json().catch(() => null);
-      if (j?.ok) setHome((h) => ({ ...h, emergency: j.emergency }));
-      return Boolean(j?.ok);
+      const r = await postJSON<{ emergency: OwnerHome["emergency"] }>(`/api/homes/${home.id}/emergency`, { active }, 15000, ownerHeaders(ownerKey));
+      if (r.ok) setHome((h) => ({ ...h, emergency: r.emergency }));
+      return r.ok;
     },
-    [home.id],
+    [home.id, ownerKey],
   );
 
   const emergencyMessage = `EMERGENCY. Route to ${home.label}. ${[home.door.floor, home.door.flat && `Flat ${home.door.flat}`, home.door.notes]
@@ -69,7 +73,10 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
     .join(", ")}. Voice directions: ${emergencyUrl}`;
 
   const startEmergency = async () => {
-    await setEmergency(true);
+    if (!(await setEmergency(true))) {
+      setVoiceNote("Couldn't start emergency mode. Check your connection and try again.");
+      return false;
+    }
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title: "Emergency directions", text: emergencyMessage, url: emergencyUrl });
@@ -77,6 +84,7 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
         /* user cancelled: the fallback buttons stay visible */
       }
     }
+    return true;
   };
 
   // Owner voice command: say "Emergency" (in any language) to start emergency mode.
@@ -88,8 +96,7 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
       return;
     }
     if (EMERGENCY_WORDS.test(r.transcript)) {
-      await startEmergency();
-      say("Emergency link is ready. Share it with the ambulance.", "en-IN");
+      if (await startEmergency()) say("Emergency link is ready. Share it with the ambulance.", "en-IN");
     } else {
       setVoiceNote(`Heard: "${r.transcript}". Say "Emergency" to start emergency mode.`);
     }
@@ -183,8 +190,22 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
         </div>
       </section>
 
+      {ownerUrl && (
+        <section className="panel panel-pad">
+          <h2 className="eyebrow">Your private owner link</h2>
+          <p className="mt-2 text-[15px] text-muted">
+            Only this link opens your dashboard and visitor messages. Save it to open the dashboard on another phone. Don&apos;t share
+            it with visitors.
+          </p>
+          <button className="btn-secondary btn-sm mt-3 w-full" onClick={() => copy(ownerUrl, "owner")}>
+            {copy.copied === "owner" ? "Copied" : "Copy owner link"}
+          </button>
+        </section>
+      )}
+
       <Conversations
         home={home}
+        ownerKey={ownerKey}
         now={now}
         onSent={(m) => setHome((h) => ({ ...h, relay: [...h.relay, m] }))}
       />
@@ -290,7 +311,7 @@ export default function Dashboard({ initial, shareUrl, emergencyUrl, qrDataUrl }
           className="font-semibold underline underline-offset-4"
           onClick={async () => {
             if (!home.isDemo && !window.confirm("Clear all visitor messages and the visitor log?")) return;
-            await fetch(home.isDemo ? "/api/demo/reset" : `/api/homes/${home.id}/clear`, { method: "POST" }).catch(() => null);
+            await postJSON(home.isDemo ? "/api/demo/reset" : `/api/homes/${home.id}/clear`, {}, 15000, ownerHeaders(ownerKey));
             window.location.reload();
           }}
         >

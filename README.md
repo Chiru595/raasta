@@ -70,12 +70,12 @@ flowchart LR
 
 ### 🛵 Visitor
 - **No login, no install.** Just a link
-- "Say your language, **or say anything**": detected and confirmed
+- "Say your language, **or say anything**": detected, then confirmed **by voice** ("Bangla, okay?" … "haan")
 - One step at a time: big text in their language, the owner's words below, **auto-play audio**
-- Voice commands: *next / aage / porer ta*, *repeat / phir se*
+- Voice commands in all 11 languages: *next / aage / porer ta / mundhe*, *repeat / phir se*, *back*, *I've arrived*
 - **Live map** with the owner's pin and the visitor's dot
-- **Ask by voice:** "Mandir pe hoon, ab kidhar?" Answers come only from the owner's route and GPS
-- **Talk to the owner:** push-to-talk, translated both ways
+- **Ask by voice:** "Mandir pe hoon, ab kidhar?" or "Parcel kahan rakhun?" Answers come only from the owner's route, house rules and GPS
+- **Talk to the owner:** push-to-talk (or type), translated both ways
 - **Arrival check:** a spoken question for important rules, logged as *Understood*
 
 </td>
@@ -89,8 +89,9 @@ flowchart LR
 - Within 200 m, the owner sees **"Driver is 150 m away"**
 
 ### 📋 Dashboard
+- **Private:** only the owner's secret link opens it; this phone remembers it
 - Visitor messages in **your** language, read aloud
-- **Reply by voice**; the visitor hears it in theirs
+- **Reply by voice** (or type); the visitor hears it in theirs
 - **Visitor log** with rule-check results
 - **Clear history** in one tap
 
@@ -149,6 +150,9 @@ flowchart TD
 | Code-mixed speech | Kanglish and Hinglish accepted; "gate" and "second floor" stay as they are |
 | Unsupported language (e.g. Assamese) | Falls back to Bengali, then Hindi, and says so |
 | Any Sarvam or API error | A friendly message in the user's language, on-screen text and the browser's voice. Never a stack trace |
+| Mic blocked or a noisy street | Every voice action has a button, and both chats accept typed text |
+| Visitor opens the link already at the gate | Arrival is only auto-detected after they were once far away, so the route is never skipped |
+| "I'm at the temple" on the last stretch | Treated as a landmark question, not as "I've arrived" |
 | The AI is wrong | **Talk to the owner** directly: push-to-talk, translated |
 
 ## 🏗️ Architecture
@@ -185,6 +189,8 @@ flowchart LR
 - **One AI provider, one key.** Every Sarvam call lives in [`lib/sarvam.ts`](lib/sarvam.ts), on the server.
 - **AI with fallbacks.** [`lib/ai.ts`](lib/ai.ts) handles route parsing, voice edits, rule parsing, grounded Q&A, check questions and answer judging, and each has a deterministic fallback for demo mode or API failures.
 - **Pay once per sentence.** Every translation and voice clip is cached by content hash, so the next visitor in the same language costs nothing.
+- **Private by default.** Visitor links carry only the directions. The dashboard, visitor messages, emergency and clear actions need a per-home owner key (24 random characters, compared in constant time) that never reaches visitors. Visitor pages are `noindex`.
+- **Validated input.** Saved homes are sanitised server-side (supported languages only, length caps, audio names checked), and missing English pivots are filled in before saving.
 - **Storage that fits the host.** [`lib/kv.ts`](lib/kv.ts) uses Upstash Redis on Vercel, where the filesystem is ephemeral, and JSON files in Docker. Messages and logs are append-only lists, so concurrent writers never overwrite each other.
 
 ## ⚡ Quick start
@@ -209,7 +215,7 @@ docker compose up --build
 
 1. Click **Try the visitor demo** and tap the mic. In demo mode any speech is read as "Bangla". Confirm, then listen to step 1.
 2. Tap the mic and ask anything. The demo cycles through "I'm at the temple" (answered), "I'm at the bus stop" (answered) and a parking question (not sure, so it offers to ask the owner).
-3. Open **/owner/demo-blr** in another tab to see the question, reply by voice, and watch it reach the visitor.
+3. Open **/owner/demo-blr** in another tab to see the question, reply by voice, and watch it reach the visitor. (The seeded demo dashboard is open to everyone; a home you create gets a private owner link.)
 4. Tap **I've arrived** for the house-rule check. Tap **Emergency** on the dashboard and open the link.
 5. **Reset demo** at the bottom of the dashboard clears messages and visits.
 
@@ -264,7 +270,7 @@ Local development without Docker: `npm install && npm run dev`.
 
 ```
 app/                       pages (landing, owner setup + dashboard, visitor) and API routes
-  api/stt | tts | translate  speech and translation endpoints
+  api/stt | tts | audio      speech endpoints and stored voice clips
   api/route | rules          owner transcript -> structured steps and rules
   api/homes/[id]/…           localize, ask, landmark, relay, location, log, check, judge, emergency, clear
 components/                MicButton, MapView, owner wizard + dashboard, visitor app + talk sheet
@@ -272,7 +278,8 @@ lib/sarvam.ts              the only place that talks to Sarvam (with a cache and
 lib/ai.ts                  LLM tasks + deterministic fallbacks
 lib/kv.ts                  Redis REST or JSON-file storage
 lib/i18n.ts                pre-translated UI and voice prompts for 11 languages, voice commands
-lib/client/                WAV recorder, voice playback with offline cache, fetch helpers
+lib/owner.ts               owner-key check for the private dashboard
+lib/client/                WAV recorder, voice playback with offline cache, fetch helpers, saved owner links
 docs/                      README images and the pitch deck
 ```
 

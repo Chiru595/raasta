@@ -83,20 +83,23 @@ export class Recorder {
   private lastVoiceAt = 0;
   private noiseFloor = 0.01;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private finished: Promise<Recording> | null = null;
   private resolveFinish: ((r: Recording) => void) | null = null;
+  // Created up front so stop()/cancel() can settle it even before start() has finished
+  // (e.g. a long press released while the browser's mic-permission prompt is still open).
+  private finished: Promise<Recording> = new Promise((res) => (this.resolveFinish = res));
   private stopped = false;
 
   async start(opts: RecordOptions): Promise<void> {
     const ctx = audioContext();
     const stream = await micStream();
+    // Stopped or cancelled while we were waiting for the microphone: don't start recording.
+    if (this.stopped) return;
     this.rate = ctx.sampleRate;
     this.source = ctx.createMediaStreamSource(stream);
     this.node = ctx.createScriptProcessor(4096, 1, 1);
     this.sink = ctx.createGain();
     this.sink.gain.value = 0; // keep the graph alive without echoing the mic
     this.startedAt = performance.now();
-    this.finished = new Promise((res) => (this.resolveFinish = res));
 
     let calib = 0;
     this.node.onaudioprocess = (e) => {
@@ -140,7 +143,7 @@ export class Recorder {
 
   /** Resolves with the recording once stopped (manually or automatically). */
   result(): Promise<Recording> {
-    return this.finished ?? Promise.reject(new Error("not started"));
+    return this.finished;
   }
 
   stop(): Promise<Recording> {
@@ -174,6 +177,11 @@ export class Recorder {
     if (this.stopped) return;
     this.stopped = true;
     this.teardown();
+    if (!this.startedAt) {
+      // Never actually started: settle as an empty (cancelled) recording.
+      this.resolveFinish?.({ wav: new Blob([], { type: "audio/wav" }), durationMs: 0, hadSpeech: false, reason });
+      return;
+    }
     const durationMs = performance.now() - this.startedAt;
     const wav = encodeWav(downsample(merge(this.chunks), this.rate, TARGET_RATE), TARGET_RATE);
     this.chunks = [];

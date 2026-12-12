@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Home, RelayMessage } from "@/lib/types";
+import type { OwnerHome, RelayMessage } from "@/lib/types";
 import { langInfo } from "@/lib/languages";
 import { timeAgo } from "@/lib/format";
-import { postJSON } from "@/lib/client/api";
+import { ownerHeaders, postJSON } from "@/lib/client/api";
 import { playClip, say } from "@/lib/client/voice";
 import MicButton from "@/components/MicButton";
 import { useMic } from "@/components/useMic";
 
 interface Props {
-  home: Home;
+  home: OwnerHome;
+  ownerKey: string | null;
   now: number;
   onSent: (m: RelayMessage) => void;
 }
@@ -19,11 +20,13 @@ interface Props {
  * Owner's relay inbox: one thread per visitor. Visitor messages arrive translated into the
  * owner's language; the owner replies by voice and the visitor hears it in theirs.
  */
-export default function Conversations({ home, now, onSent }: Props) {
+export default function Conversations({ home, ownerKey, now, onSent }: Props) {
   const ownerLang = home.ownerLang;
   const [speakAloud, setSpeakAloud] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [sending, setSending] = useState(false);
   const mic = useMic();
   const heard = useRef<Set<string>>(new Set(home.relay.map((m) => m.id)));
 
@@ -44,22 +47,43 @@ export default function Conversations({ home, now, onSent }: Props) {
     if (incoming.length && !active) setActive(incoming[incoming.length - 1].visitorId);
   }, [home.relay, speakAloud, ownerLang, active]);
 
+  const send = async (visitorId: string, text: string, audio?: string) => {
+    const res = await postJSON<{ message: RelayMessage }>(
+      `/api/homes/${home.id}/relay`,
+      { visitorId, from: "owner", kind: "talk", text, audio },
+      30000,
+      ownerHeaders(ownerKey),
+    );
+    if (res.ok) onSent(res.message);
+    else setNotice("Couldn't send. Check your connection.");
+    return res.ok;
+  };
+
   const reply = async (visitorId: string) => {
     setNotice(null);
     const r = await mic.listen({ context: "reply", lang: ownerLang, keep: true, maxMs: 30000 });
+    if (r.kind === "cancelled") return;
     if (r.kind !== "ok") {
-      setNotice(r.kind === "silence" ? "Didn't hear anything. Tap the mic and speak." : "Too much noise. Hold the phone closer and try again.");
+      setNotice(
+        r.kind === "silence"
+          ? "Didn't hear anything. Tap the mic and speak."
+          : r.kind === "denied"
+            ? "Microphone is blocked. Type your reply below."
+            : "Too much noise. Hold the phone closer, or type your reply below.",
+      );
       return;
     }
-    const res = await postJSON<{ message: RelayMessage }>(`/api/homes/${home.id}/relay`, {
-      visitorId,
-      from: "owner",
-      kind: "talk",
-      text: r.transcript,
-      audio: r.audio,
-    });
-    if (res.ok) onSent(res.message);
-    else setNotice("Couldn't send. Check your connection.");
+    await send(visitorId, r.transcript, r.audio);
+  };
+
+  // Typed fallback for when speaking isn't possible (meeting, noisy room, mic blocked).
+  const sendTyped = async (visitorId: string) => {
+    const text = typed.trim();
+    if (!text || sending) return;
+    setNotice(null);
+    setSending(true);
+    if (await send(visitorId, text)) setTyped("");
+    setSending(false);
   };
 
   const waiting = threads.filter((t) => t.last.from === "visitor").length;
@@ -155,6 +179,25 @@ export default function Conversations({ home, now, onSent }: Props) {
                         <p className="text-muted">Speak in {langInfo(ownerLang).name}. They hear it in {langInfo(t.last.visitorLang).name}.</p>
                       </div>
                     </div>
+                    <form
+                      className="mt-3 flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        sendTyped(t.visitorId);
+                      }}
+                    >
+                      <input
+                        value={typed}
+                        onChange={(e) => setTyped(e.target.value)}
+                        placeholder={`Or type in ${langInfo(ownerLang).name}…`}
+                        maxLength={500}
+                        className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[15px] outline-none focus:border-ink"
+                        aria-label="Type a reply"
+                      />
+                      <button type="submit" className="btn-secondary btn-sm" disabled={!typed.trim() || sending}>
+                        {sending ? "…" : "Send"}
+                      </button>
+                    </form>
                     {notice && <p className="mt-2 text-sm text-danger-ink">{notice}</p>}
                   </div>
                 )}

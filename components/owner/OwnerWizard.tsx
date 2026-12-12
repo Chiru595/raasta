@@ -7,6 +7,7 @@ import { LANGS, langInfo, resolveLang, type LangCode } from "@/lib/languages";
 import { matchCommand, t } from "@/lib/i18n";
 import type { Door, Rule, Step, VisitorTag } from "@/lib/types";
 import { postJSON } from "@/lib/client/api";
+import { rememberHome } from "@/lib/client/owner";
 import { playClip, say, sayAll, stopAll } from "@/lib/client/voice";
 import MicButton from "@/components/MicButton";
 import { useMic } from "@/components/useMic";
@@ -224,7 +225,7 @@ export default function OwnerWizard() {
   // ---------------------------------------------------------------- save
   const save = async () => {
     setStage("saving");
-    const r = await postJSON<{ id: string }>("/api/homes", {
+    const r = await postJSON<{ id: string; ownerKey: string }>("/api/homes", {
       ownerName: name.trim(),
       label: label.trim() || (name.trim() ? `${name.trim()}'s home` : ""),
       ownerLang: lang,
@@ -238,8 +239,9 @@ export default function OwnerWizard() {
       setNote({ text: "Couldn't save. Check your connection and try again.", tone: "warn" });
       return;
     }
+    rememberHome({ id: r.id, key: r.ownerKey, label: label.trim() || name.trim() || "My home" });
     await say(t(lang, "oSaved"), lang);
-    router.push(`/owner/${r.id}?new=1`);
+    router.push(`/owner/${r.id}?k=${encodeURIComponent(r.ownerKey)}&new=1`);
   };
 
   useEffect(() => () => stopAll(), []);
@@ -349,7 +351,16 @@ export default function OwnerWizard() {
                         defaultValue={stepText(s, lang)}
                         onBlur={(e) => {
                           const v = e.target.value.trim();
-                          setSteps((list) => list.map((x, j) => (j === i ? { ...x, text: { [lang]: v, ...(lang === "en-IN" ? {} : { "en-IN": x.text["en-IN"] }) } } : x)));
+                          // Keep the English version only if the text didn't change: a stale English
+                          // pivot would be translated for visitors instead of the corrected words.
+                          // The server fills in a fresh English version on save.
+                          setSteps((list) =>
+                            list.map((x, j) =>
+                              j !== i || v === stepText(x, lang).trim()
+                                ? x
+                                : { ...x, text: { [lang]: v }, quote: undefined, audio: undefined, audioStart: undefined, audioEnd: undefined },
+                            ),
+                          );
                           setEditing(null);
                         }}
                       />

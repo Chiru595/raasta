@@ -9,7 +9,8 @@ export type PhraseKey =
   | "houseRules" | "youArrived" | "away" | "emergency" | "important" | "thanks" | "notConfirmed"
   | "fallback" | "ownerSaid" | "gpsOff" | "clarify" | "talkOwner" | "talkOwnerHint" | "holdToTalk"
   | "sent" | "close" | "stillLost" | "arrivedRules" | "checkIntro" | "offline" | "autoplay" | "detecting" | "start" | "micBlocked" | "examples" | "replayAll"
-  | "oRoute" | "oReadback" | "oConfirm" | "oRules" | "oChanged" | "oPin" | "oSaved" | "oNoRules";
+  | "oRoute" | "oReadback" | "oConfirm" | "oRules" | "oChanged" | "oPin" | "oSaved" | "oNoRules"
+  | "typeMessage" | "send";
 
 type Dict = Partial<Record<PhraseKey, string>>;
 
@@ -37,11 +38,13 @@ const en: Record<PhraseKey, string> = {
   oRules: "Anything visitors should know?", oChanged: "Updated step {n}.",
   oPin: "Check the pin on the map. Drag it to your gate.", oSaved: "Saved. Share your link with visitors.",
   oNoRules: "No house rules. You can add them later.",
+  typeMessage: "Or type a message", send: "Send",
 };
 
 const T: Record<LangCode, Dict> = {
   "en-IN": en,
   "hi-IN": {
+    offline: "ऑफ़लाइन। इस फ़ोन में सेव रास्ता अब भी चलेगा।", autoplay: "पूरा रास्ता चल रहा है", typeMessage: "या मैसेज लिखें", send: "भेजें",
     oRoute: "मुख्य सड़क से आपके घर तक कैसे पहुँचें, बताइए।", oReadback: "मैंने {n} कदम समझे।", oConfirm: "सही है तो \"सही\" बोलिए, या बताइए क्या बदलना है।", oRules: "मेहमानों को कुछ बताना है?", oChanged: "कदम {n} बदल दिया।", oPin: "नक्शे पर पिन देखिए। उसे अपने गेट तक खींचिए।", oSaved: "सेव हो गया। अपना लिंक मेहमानों को भेजिए।",
     start: "शुरू करें", examples: "जैसे: \u201cमंदिर पे हूँ, अब किधर?\u201d", micBlocked: "माइक बंद है। नीचे के बटन इस्तेमाल करें।", replayAll: "पूरा रास्ता फिर से सुनें",
     clarify: "क्या आप {a} पर हैं या {b} पर?", talkOwner: "मालिक से बात करें", holdToTalk: "बोलने के लिए दबाकर रखें", sent: "भेज दिया", close: "बंद करें", stillLost: "अब भी रास्ता नहीं मिला?", arrivedRules: "अंदर जाने से पहले घर के नियम सुनिए।", checkIntro: "एक छोटा सवाल।", talkOwnerHint: "आपकी आवाज़ मालिक की भाषा में जाएगी। जवाब आपकी भाषा में सुनाई देगा।",
@@ -57,6 +60,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "कृपया एक बार और सुनिए।", ownerSaid: "मालिक के शब्द", gpsOff: "लोकेशन बंद है",
   },
   "kn-IN": {
+    offline: "ಆಫ್‌ಲೈನ್. ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಿದ ದಾರಿ ಈಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.", autoplay: "ಪೂರ್ತಿ ದಾರಿ ಪ್ಲೇ ಆಗುತ್ತಿದೆ", typeMessage: "ಅಥವಾ ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ", send: "ಕಳುಹಿಸಿ",
     oRoute: "ಹತ್ತಿರದ ಮುಖ್ಯ ರಸ್ತೆಯಿಂದ ನಿಮ್ಮ ಮನೆಗೆ ಹೇಗೆ ಬರುವುದು ಎಂದು ಹೇಳಿ.", oReadback: "ನಾನು {n} ಹಂತಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಂಡೆ.", oConfirm: "ಸರಿ ಇದ್ದರೆ \"ಸರಿ\" ಎನ್ನಿ, ಅಥವಾ ಏನು ಬದಲಾಯಿಸಬೇಕು ಹೇಳಿ.", oRules: "ಬರುವವರಿಗೆ ಏನಾದರೂ ತಿಳಿಸಬೇಕೇ?", oChanged: "ಹಂತ {n} ಬದಲಾಯಿಸಲಾಗಿದೆ.", oPin: "ನಕ್ಷೆಯಲ್ಲಿ ಪಿನ್ ನೋಡಿ. ಅದನ್ನು ನಿಮ್ಮ ಗೇಟ್‌ಗೆ ಎಳೆಯಿರಿ.", oSaved: "ಸೇವ್ ಆಯಿತು. ನಿಮ್ಮ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ.",
     start: "ಶುರು ಮಾಡಿ", examples: "ಉದಾ: \u201cದೇವಸ್ಥಾನದ ಹತ್ತಿರ ಇದ್ದೇನೆ, ಈಗ ಎಲ್ಲಿ?\u201d", micBlocked: "ಮೈಕ್ ಬ್ಲಾಕ್ ಆಗಿದೆ. ಕೆಳಗಿನ ಬಟನ್ ಬಳಸಿ.", replayAll: "ಪೂರ್ತಿ ದಾರಿ ಮತ್ತೆ ಕೇಳಿ",
     clarify: "ನೀವು {a} ಹತ್ತಿರ ಇದ್ದೀರಾ ಅಥವಾ {b} ಹತ್ತಿರ?", talkOwner: "ಮಾಲೀಕರ ಜೊತೆ ಮಾತನಾಡಿ", holdToTalk: "ಮಾತನಾಡಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ", sent: "ಕಳುಹಿಸಲಾಗಿದೆ", close: "ಮುಚ್ಚಿ", stillLost: "ಇನ್ನೂ ದಾರಿ ಸಿಗಲಿಲ್ಲವೇ?", arrivedRules: "ಒಳಗೆ ಹೋಗುವ ಮೊದಲು ಮನೆಯ ನಿಯಮಗಳನ್ನು ಕೇಳಿ.", checkIntro: "ಒಂದು ಚಿಕ್ಕ ಪ್ರಶ್ನೆ.", talkOwnerHint: "ನಿಮ್ಮ ಮಾತು ಮಾಲೀಕರ ಭಾಷೆಗೆ ಅನುವಾದವಾಗುತ್ತದೆ. ಉತ್ತರ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತದೆ.",
@@ -72,6 +76,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ಕೇಳಿ.", ownerSaid: "ಮಾಲೀಕರ ಮಾತು", gpsOff: "ಲೊಕೇಶನ್ ಆಫ್ ಆಗಿದೆ",
   },
   "bn-IN": {
+    offline: "অফলাইন। এই ফোনে সেভ করা রাস্তা এখনও চলবে।", autoplay: "পুরো রাস্তা চলছে", typeMessage: "অথবা মেসেজ লিখুন", send: "পাঠান",
     oRoute: "মেন রোড থেকে আপনার বাড়িতে কীভাবে আসতে হয়, বলুন।", oReadback: "আমি {n}টা ধাপ বুঝেছি।", oConfirm: "ঠিক থাকলে \"ঠিক আছে\" বলুন, বা বলুন কী বদলাতে হবে।", oRules: "অতিথিদের কিছু জানানোর আছে?", oChanged: "ধাপ {n} বদলানো হয়েছে।", oPin: "ম্যাপে পিনটা দেখুন। গেট পর্যন্ত টেনে আনুন।", oSaved: "সেভ হয়েছে। আপনার লিংক শেয়ার করুন।",
     start: "শুরু করুন", examples: "যেমন: \u201cমন্দিরের কাছে আছি, এখন কোন দিকে?\u201d", micBlocked: "মাইক বন্ধ আছে। নিচের বোতামগুলো ব্যবহার করুন।", replayAll: "পুরো রাস্তা আবার শুনুন",
     clarify: "আপনি কি {a}-এর কাছে আছেন, না {b}-এর কাছে?", talkOwner: "মালিকের সাথে কথা বলুন", holdToTalk: "কথা বলতে চেপে ধরুন", sent: "পাঠানো হয়েছে", close: "বন্ধ করুন", stillLost: "এখনও রাস্তা পাচ্ছেন না?", arrivedRules: "ভেতরে যাওয়ার আগে বাড়ির নিয়মগুলো শুনুন।", checkIntro: "একটা ছোট প্রশ্ন।", talkOwnerHint: "আপনার কথা মালিকের ভাষায় অনুবাদ হবে। উত্তর আপনার ভাষায় শুনবেন।",
@@ -87,6 +92,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "দয়া করে আরেকবার শুনুন।", ownerSaid: "মালিকের কথা", gpsOff: "লোকেশন বন্ধ",
   },
   "ta-IN": {
+    talkOwnerHint: "உங்கள் குரல் உரிமையாளரின் மொழியில் மொழிபெயர்க்கப்படும். பதில் உங்கள் மொழியில் கேட்கும்.", sent: "அனுப்பப்பட்டது", close: "மூடு", checkIntro: "ஒரு சிறிய கேள்வி.", offline: "ஆஃப்லைன். இந்த போனில் சேமித்த வழி இன்னும் வேலை செய்யும்.", autoplay: "முழு வழியும் ஒலிக்கிறது", micBlocked: "மைக் தடுக்கப்பட்டுள்ளது. கீழே உள்ள பட்டன்களைப் பயன்படுத்துங்கள்.", examples: "உதா: “கோவில் அருகில் இருக்கிறேன், இப்போ எங்கே?”", replayAll: "முழு வழியையும் மீண்டும் கேளுங்கள்", typeMessage: "அல்லது செய்தியை டைப் செய்யுங்கள்", send: "அனுப்பு",
     oRoute: "அருகிலுள்ள மெயின் ரோட்டிலிருந்து உங்கள் வீட்டுக்கு எப்படி வருவது என்று சொல்லுங்கள்.", oReadback: "நான் {n} படிகளைப் புரிந்துகொண்டேன்.", oConfirm: "சரி என்றால் \"சரி\" என்று சொல்லுங்கள், அல்லது என்ன மாற்ற வேண்டும் என்று சொல்லுங்கள்.", oRules: "வருபவர்கள் தெரிந்துகொள்ள வேண்டியது ஏதாவது?", oChanged: "படி {n} மாற்றப்பட்டது.", oPin: "வரைபடத்தில் பின்னைப் பாருங்கள். அதை உங்கள் கேட்டுக்கு இழுக்கவும்.", oSaved: "சேமிக்கப்பட்டது. உங்கள் லிங்கைப் பகிருங்கள்.",
     start: "தொடங்கு",
     clarify: "நீங்கள் {a} அருகில் இருக்கிறீர்களா, அல்லது {b} அருகிலா?", talkOwner: "உரிமையாளரிடம் பேசுங்கள்", holdToTalk: "பேச அழுத்திப் பிடியுங்கள்", stillLost: "இன்னும் வழி தெரியவில்லையா?", arrivedRules: "உள்ளே செல்லும் முன் வீட்டு விதிகளைக் கேளுங்கள்.",
@@ -102,6 +108,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "தயவுசெய்து மீண்டும் கேளுங்கள்.", ownerSaid: "உரிமையாளரின் வார்த்தைகள்", gpsOff: "லொகேஷன் ஆஃப்",
   },
   "te-IN": {
+    talkOwnerHint: "మీ మాట యజమాని భాషలోకి అనువదించబడుతుంది. జవాబు మీ భాషలో వినిపిస్తుంది.", sent: "పంపబడింది", close: "మూసివేయండి", checkIntro: "ఒక చిన్న ప్రశ్న.", offline: "ఆఫ్‌లైన్. ఈ ఫోన్‌లో సేవ్ చేసిన దారి ఇంకా పని చేస్తుంది.", autoplay: "పూర్తి దారి ప్లే అవుతోంది", micBlocked: "మైక్ బ్లాక్ అయింది. కింది బటన్లు ఉపయోగించండి.", examples: "ఉదా: “గుడి దగ్గర ఉన్నాను, ఇప్పుడు ఎటు?”", replayAll: "పూర్తి దారి మళ్ళీ వినండి", typeMessage: "లేదా మెసేజ్ టైప్ చేయండి", send: "పంపండి",
     oRoute: "దగ్గరి మెయిన్ రోడ్ నుండి మీ ఇంటికి ఎలా రావాలో చెప్పండి.", oReadback: "నేను {n} దశలు అర్థం చేసుకున్నాను.", oConfirm: "సరైతే \"సరే\" అనండి, లేదా ఏమి మార్చాలో చెప్పండి.", oRules: "వచ్చేవారికి ఏమైనా చెప్పాలా?", oChanged: "దశ {n} మార్చబడింది.", oPin: "మ్యాప్‌లో పిన్ చూడండి. దాన్ని మీ గేట్ వరకు లాగండి.", oSaved: "సేవ్ అయింది. మీ లింక్ షేర్ చేయండి.",
     start: "ప్రారంభించండి",
     clarify: "మీరు {a} దగ్గర ఉన్నారా, లేక {b} దగ్గరా?", talkOwner: "యజమానితో మాట్లాడండి", holdToTalk: "మాట్లాడడానికి నొక్కి పట్టుకోండి", stillLost: "ఇంకా దారి దొరకలేదా?", arrivedRules: "లోపలికి వెళ్ళే ముందు ఇంటి నియమాలు వినండి.",
@@ -117,6 +124,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "దయచేసి మరోసారి వినండి.", ownerSaid: "యజమాని మాటలు", gpsOff: "లొకేషన్ ఆఫ్‌లో ఉంది",
   },
   "mr-IN": {
+    talkOwnerHint: "तुमचा आवाज मालकाच्या भाषेत अनुवादित होईल. उत्तर तुमच्या भाषेत ऐकू येईल.", sent: "पाठवले", close: "बंद करा", checkIntro: "एक छोटा प्रश्न.", offline: "ऑफलाइन. या फोनमध्ये सेव्ह केलेला रस्ता अजूनही चालेल.", autoplay: "पूर्ण रस्ता वाजत आहे", micBlocked: "माइक बंद आहे. खालची बटणे वापरा.", examples: "उदा: “मंदिराजवळ आहे, आता कुठे?”", replayAll: "पूर्ण रस्ता पुन्हा ऐका", typeMessage: "किंवा मेसेज टाइप करा", send: "पाठवा",
     oRoute: "जवळच्या मुख्य रस्त्यापासून तुमच्या घरी कसे यायचे ते सांगा.", oReadback: "मला {n} पायऱ्या समजल्या.", oConfirm: "बरोबर असेल तर \"बरोबर\" म्हणा, किंवा काय बदलायचे ते सांगा.", oRules: "पाहुण्यांना काही सांगायचे आहे का?", oChanged: "पायरी {n} बदलली.", oPin: "नकाशावर पिन तपासा. ती तुमच्या गेटपर्यंत ओढा.", oSaved: "सेव्ह झाले. तुमची लिंक शेअर करा.",
     start: "सुरू करा",
     clarify: "तुम्ही {a} जवळ आहात की {b} जवळ?", talkOwner: "मालकाशी बोला", holdToTalk: "बोलण्यासाठी दाबून धरा", stillLost: "अजूनही रस्ता सापडत नाही?", arrivedRules: "आत जाण्यापूर्वी घराचे नियम ऐका.",
@@ -132,6 +140,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "कृपया पुन्हा एकदा ऐका.", ownerSaid: "मालकाचे शब्द", gpsOff: "लोकेशन बंद आहे",
   },
   "ml-IN": {
+    clarify: "നിങ്ങൾ {a} അടുത്താണോ, അതോ {b} അടുത്തോ?", talkOwner: "ഉടമയോട് സംസാരിക്കുക", talkOwnerHint: "നിങ്ങളുടെ ശബ്ദം ഉടമയുടെ ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യും. മറുപടി നിങ്ങളുടെ ഭാഷയിൽ കേൾക്കാം.", holdToTalk: "സംസാരിക്കാൻ അമർത്തിപ്പിടിക്കുക", sent: "അയച്ചു", close: "അടയ്ക്കുക", stillLost: "ഇപ്പോഴും വഴി കിട്ടിയില്ലേ?", arrivedRules: "അകത്ത് കയറുന്നതിന് മുമ്പ് വീട്ടിലെ നിയമങ്ങൾ കേൾക്കൂ.", checkIntro: "ഒരു ചെറിയ ചോദ്യം.", offline: "ഓഫ്‌ലൈൻ. ഈ ഫോണിൽ സേവ് ചെയ്ത വഴി ഇപ്പോഴും പ്രവർത്തിക്കും.", autoplay: "മുഴുവൻ വഴിയും പ്ലേ ചെയ്യുന്നു", micBlocked: "മൈക്ക് ബ്ലോക്ക് ആണ്. താഴെയുള്ള ബട്ടണുകൾ ഉപയോഗിക്കൂ.", examples: "ഉദാ: “അമ്പലത്തിന് അടുത്താണ്, ഇനി എങ്ങോട്ട്?”", replayAll: "മുഴുവൻ വഴിയും വീണ്ടും കേൾക്കൂ", oRoute: "അടുത്തുള്ള മെയിൻ റോഡിൽ നിന്ന് നിങ്ങളുടെ വീട്ടിലേക്ക് എങ്ങനെ എത്താം എന്ന് പറയൂ.", oReadback: "ഞാൻ {n} ഘട്ടങ്ങൾ മനസ്സിലാക്കി.", oConfirm: "ശരിയാണെങ്കിൽ \"ശരി\" എന്ന് പറയൂ, അല്ലെങ്കിൽ എന്ത് മാറ്റണമെന്ന് പറയൂ.", oRules: "സന്ദർശകർ അറിയേണ്ടത് എന്തെങ്കിലും ഉണ്ടോ?", oChanged: "ഘട്ടം {n} മാറ്റി.", oPin: "മാപ്പിൽ പിൻ പരിശോധിക്കൂ. അത് നിങ്ങളുടെ ഗേറ്റിലേക്ക് വലിച്ചിടൂ.", oSaved: "സേവ് ചെയ്തു. നിങ്ങളുടെ ലിങ്ക് സന്ദർശകരുമായി പങ്കിടൂ.", typeMessage: "അല്ലെങ്കിൽ സന്ദേശം ടൈപ്പ് ചെയ്യൂ", send: "അയയ്ക്കുക",
     start: "ആരംഭിക്കുക",
     next: "അടുത്തത്", back: "പിന്നോട്ട്", repeat: "വീണ്ടും", hearOwner: "ഉടമയുടെ ശബ്ദത്തിൽ കേൾക്കുക", step: "ഘട്ടം", of: "ൽ",
     holdToAsk: "ചോദിക്കാൻ അമർത്തിപ്പിടിക്കുക", arrived: "ഞാൻ എത്തി", showMap: "മാപ്പ് കാണിക്കുക", askOwner: "ഉടമയോട് ചോദിക്കുക",
@@ -145,6 +154,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "ദയവായി ഒരിക്കൽ കൂടി കേൾക്കൂ.", ownerSaid: "ഉടമയുടെ വാക്കുകൾ", gpsOff: "ലൊക്കേഷൻ ഓഫാണ്",
   },
   "gu-IN": {
+    clarify: "તમે {a} પાસે છો કે {b} પાસે?", talkOwner: "માલિક સાથે વાત કરો", talkOwnerHint: "તમારો અવાજ માલિકની ભાષામાં અનુવાદ થશે. જવાબ તમારી ભાષામાં સંભળાશે.", holdToTalk: "બોલવા માટે દબાવી રાખો", sent: "મોકલ્યું", close: "બંધ કરો", stillLost: "હજી રસ્તો નથી મળ્યો?", arrivedRules: "અંદર જતા પહેલાં ઘરના નિયમો સાંભળો.", checkIntro: "એક નાનો પ્રશ્ન.", offline: "ઑફલાઇન. આ ફોનમાં સેવ કરેલો રસ્તો હજી ચાલશે.", autoplay: "આખો રસ્તો વાગી રહ્યો છે", micBlocked: "માઇક બંધ છે. નીચેનાં બટન વાપરો.", examples: "દા.ત.: “મંદિર પાસે છું, હવે ક્યાં?”", replayAll: "આખો રસ્તો ફરી સાંભળો", oRoute: "નજીકના મુખ્ય રસ્તાથી તમારા ઘરે કેવી રીતે આવવું તે કહો.", oReadback: "મને {n} પગલાં સમજાયાં.", oConfirm: "બરાબર હોય તો \"બરાબર\" કહો, અથવા શું બદલવું તે કહો.", oRules: "મહેમાનોને કંઈ જણાવવું છે?", oChanged: "પગલું {n} બદલ્યું.", oPin: "નકશા પર પિન તપાસો. તેને તમારા ગેટ સુધી ખેંચો.", oSaved: "સેવ થઈ ગયું. તમારી લિંક મહેમાનોને મોકલો.", typeMessage: "અથવા મેસેજ લખો", send: "મોકલો",
     start: "શરૂ કરો",
     next: "આગળ", back: "પાછળ", repeat: "ફરીથી", hearOwner: "માલિકના અવાજમાં સાંભળો", step: "પગલું", of: "માંથી",
     holdToAsk: "પૂછવા માટે દબાવી રાખો", arrived: "હું પહોંચી ગયો", showMap: "નકશો બતાવો", askOwner: "માલિકને પૂછો",
@@ -158,6 +168,7 @@ const T: Record<LangCode, Dict> = {
     notConfirmed: "કૃપા કરીને ફરી એકવાર સાંભળો.", ownerSaid: "માલિકના શબ્દો", gpsOff: "લોકેશન બંધ છે",
   },
   "od-IN": {
+    listening: "ଶୁଣୁଛି", thinking: "ଭାବୁଛି", waitingOwner: "ମାଲିକଙ୍କୁ ପଚାରିଛି। ଉତ୍ତର ପାଇଁ ଅପେକ୍ଷା କରୁଛି।", ownerReplied: "ମାଲିକ ଉତ୍ତର ଦେଲେ", away: "ଦୂରରେ", notConfirmed: "ଦୟାକରି ଆଉ ଥରେ ଶୁଣନ୍ତୁ।", ownerSaid: "ମାଲିକଙ୍କ କଥା", gpsOff: "ଲୋକେସନ୍ ବନ୍ଦ ଅଛି", clarify: "ଆପଣ {a} ପାଖରେ ଅଛନ୍ତି ନା {b} ପାଖରେ?", talkOwner: "ମାଲିକଙ୍କ ସହ କଥା ହୁଅନ୍ତୁ", talkOwnerHint: "ଆପଣଙ୍କ କଥା ମାଲିକଙ୍କ ଭାଷାରେ ଅନୁବାଦ ହେବ। ଉତ୍ତର ଆପଣଙ୍କ ଭାଷାରେ ଶୁଣିବେ।", holdToTalk: "କଥା ହେବାକୁ ଚାପି ଧରନ୍ତୁ", sent: "ପଠାଗଲା", close: "ବନ୍ଦ କରନ୍ତୁ", stillLost: "ଏବେ ବି ରାସ୍ତା ମିଳୁନି?", arrivedRules: "ଭିତରକୁ ଯିବା ପୂର୍ବରୁ ଘରର ନିୟମ ଶୁଣନ୍ତୁ।", checkIntro: "ଗୋଟିଏ ଛୋଟ ପ୍ରଶ୍ନ।", offline: "ଅଫଲାଇନ୍। ଏହି ଫୋନରେ ସେଭ୍ ହୋଇଥିବା ରାସ୍ତା ଏବେ ବି କାମ କରିବ।", autoplay: "ପୂରା ରାସ୍ତା ବାଜୁଛି", micBlocked: "ମାଇକ୍ ବନ୍ଦ ଅଛି। ତଳ ବଟନ୍ ବ୍ୟବହାର କରନ୍ତୁ।", examples: "ଯେପରି: “ମନ୍ଦିର ପାଖରେ ଅଛି, ଏବେ କେଉଁଆଡେ?”", replayAll: "ପୂରା ରାସ୍ତା ପୁଣି ଶୁଣନ୍ତୁ", oRoute: "ନିକଟତମ ମୁଖ୍ୟ ରାସ୍ତାରୁ ଆପଣଙ୍କ ଘରକୁ କିପରି ଆସିବେ କୁହନ୍ତୁ।", oReadback: "ମୁଁ {n}ଟି ପଦକ୍ଷେପ ବୁଝିଲି।", oConfirm: "ଠିକ୍ ଥିଲେ \"ଠିକ୍\" କୁହନ୍ତୁ, କିମ୍ବା କ'ଣ ବଦଳାଇବେ କୁହନ୍ତୁ।", oRules: "ଅତିଥିମାନଙ୍କୁ କିଛି ଜଣାଇବାର ଅଛି କି?", oChanged: "ପଦକ୍ଷେପ {n} ବଦଳାଗଲା।", oPin: "ମାନଚିତ୍ରରେ ପିନ୍ ଦେଖନ୍ତୁ। ଏହାକୁ ଆପଣଙ୍କ ଗେଟ୍ ପର୍ଯ୍ୟନ୍ତ ଟାଣନ୍ତୁ।", oSaved: "ସେଭ୍ ହୋଇଗଲା। ଆପଣଙ୍କ ଲିଙ୍କ ଅତିଥିମାନଙ୍କୁ ପଠାନ୍ତୁ।", typeMessage: "କିମ୍ବା ମେସେଜ୍ ଲେଖନ୍ତୁ", send: "ପଠାନ୍ତୁ",
     start: "ଆରମ୍ଭ କରନ୍ତୁ",
     next: "ପରବର୍ତ୍ତୀ", back: "ପଛକୁ", repeat: "ପୁଣି ଥରେ", hearOwner: "ମାଲିକଙ୍କ ସ୍ୱରରେ ଶୁଣନ୍ତୁ", step: "ପଦକ୍ଷେପ", of: "ମଧ୍ୟରୁ",
     holdToAsk: "ପଚାରିବାକୁ ଚାପି ଧରନ୍ତୁ", arrived: "ମୁଁ ପହଞ୍ଚିଗଲି", showMap: "ମାନଚିତ୍ର ଦେଖାନ୍ତୁ", askOwner: "ମାଲିକଙ୍କୁ ପଚାରନ୍ତୁ",
@@ -168,6 +179,7 @@ const T: Record<LangCode, Dict> = {
     houseRules: "ଘରର ନିୟମ", youArrived: "ଆପଣ ପହଞ୍ଚିଗଲେ", emergency: "ଜରୁରୀ ରାସ୍ତା", important: "ଜରୁରୀ", thanks: "ଧନ୍ୟବାଦ।",
   },
   "pa-IN": {
+    listening: "ਸੁਣ ਰਿਹਾ ਹਾਂ", thinking: "ਸੋਚ ਰਿਹਾ ਹਾਂ", waitingOwner: "ਮਾਲਕ ਨੂੰ ਪੁੱਛਿਆ ਹੈ। ਜਵਾਬ ਦੀ ਉਡੀਕ ਹੈ।", ownerReplied: "ਮਾਲਕ ਨੇ ਜਵਾਬ ਦਿੱਤਾ", away: "ਦੂਰ", notConfirmed: "ਕਿਰਪਾ ਕਰਕੇ ਇੱਕ ਵਾਰ ਫਿਰ ਸੁਣੋ।", ownerSaid: "ਮਾਲਕ ਦੇ ਸ਼ਬਦ", gpsOff: "ਲੋਕੇਸ਼ਨ ਬੰਦ ਹੈ", clarify: "ਕੀ ਤੁਸੀਂ {a} ਕੋਲ ਹੋ ਜਾਂ {b} ਕੋਲ?", talkOwner: "ਮਾਲਕ ਨਾਲ ਗੱਲ ਕਰੋ", talkOwnerHint: "ਤੁਹਾਡੀ ਆਵਾਜ਼ ਮਾਲਕ ਦੀ ਭਾਸ਼ਾ ਵਿੱਚ ਅਨੁਵਾਦ ਹੋਵੇਗੀ। ਜਵਾਬ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸੁਣਾਈ ਦੇਵੇਗਾ।", holdToTalk: "ਬੋਲਣ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ", sent: "ਭੇਜ ਦਿੱਤਾ", close: "ਬੰਦ ਕਰੋ", stillLost: "ਅਜੇ ਵੀ ਰਸਤਾ ਨਹੀਂ ਮਿਲਿਆ?", arrivedRules: "ਅੰਦਰ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਘਰ ਦੇ ਨਿਯਮ ਸੁਣੋ।", checkIntro: "ਇੱਕ ਛੋਟਾ ਸਵਾਲ।", offline: "ਆਫ਼ਲਾਈਨ। ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਸੇਵ ਕੀਤਾ ਰਸਤਾ ਅਜੇ ਵੀ ਚੱਲੇਗਾ।", autoplay: "ਪੂਰਾ ਰਸਤਾ ਚੱਲ ਰਿਹਾ ਹੈ", micBlocked: "ਮਾਈਕ ਬੰਦ ਹੈ। ਹੇਠਾਂ ਦਿੱਤੇ ਬਟਨ ਵਰਤੋ।", examples: "ਜਿਵੇਂ: “ਮੰਦਰ ਕੋਲ ਹਾਂ, ਹੁਣ ਕਿੱਧਰ?”", replayAll: "ਪੂਰਾ ਰਸਤਾ ਫਿਰ ਸੁਣੋ", oRoute: "ਨੇੜੇ ਦੀ ਮੁੱਖ ਸੜਕ ਤੋਂ ਆਪਣੇ ਘਰ ਤੱਕ ਕਿਵੇਂ ਪਹੁੰਚਣਾ ਹੈ, ਦੱਸੋ।", oReadback: "ਮੈਂ {n} ਕਦਮ ਸਮਝੇ।", oConfirm: "ਸਹੀ ਹੈ ਤਾਂ \"ਠੀਕ\" ਬੋਲੋ, ਜਾਂ ਦੱਸੋ ਕੀ ਬਦਲਣਾ ਹੈ।", oRules: "ਮਹਿਮਾਨਾਂ ਨੂੰ ਕੁਝ ਦੱਸਣਾ ਹੈ?", oChanged: "ਕਦਮ {n} ਬਦਲ ਦਿੱਤਾ।", oPin: "ਨਕਸ਼ੇ ਤੇ ਪਿੰਨ ਦੇਖੋ। ਇਸਨੂੰ ਆਪਣੇ ਗੇਟ ਤੱਕ ਖਿੱਚੋ।", oSaved: "ਸੇਵ ਹੋ ਗਿਆ। ਆਪਣਾ ਲਿੰਕ ਮਹਿਮਾਨਾਂ ਨੂੰ ਭੇਜੋ।", typeMessage: "ਜਾਂ ਮੈਸੇਜ ਲਿਖੋ", send: "ਭੇਜੋ",
     start: "ਸ਼ੁਰੂ ਕਰੋ",
     next: "ਅੱਗੇ", back: "ਪਿੱਛੇ", repeat: "ਫਿਰ ਤੋਂ", hearOwner: "ਮਾਲਕ ਦੀ ਆਵਾਜ਼ ਸੁਣੋ", step: "ਕਦਮ", of: "ਵਿੱਚੋਂ",
     holdToAsk: "ਪੁੱਛਣ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ", arrived: "ਮੈਂ ਪਹੁੰਚ ਗਿਆ", showMap: "ਨਕਸ਼ਾ ਦਿਖਾਓ", askOwner: "ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ",
@@ -187,21 +199,29 @@ export function t(lang: LangCode, key: PhraseKey, vars?: Record<string, string>)
 
 /** Voice commands accepted on the step player, in many languages and code-mixed forms. */
 export const COMMANDS = {
-  next: ["next", "aage", "aagey", "age", "आगे", "agla", "अगला", "porer", "porerta", "পরের", "পরেরটা", "munde", "ಮುಂದೆ", "adutha", "அடுத்து", "tarvata", "తర్వాత", "pudhe", "पुढे", "aagal", "આગળ", "ਅੱਗੇ", "ok", "okay", "theek", "ಸರಿ"],
-  repeat: ["repeat", "again", "phir se", "phirse", "फिर से", "dobara", "दोबारा", "aar ekbar", "আরেকবার", "আবার", "matte", "ಮತ್ತೆ", "meendum", "மீண்டும்", "malli", "మళ్ళీ", "punha", "पुन्हा", "ફરીથી", "ਫਿਰ"],
-  back: ["back", "previous", "peeche", "पीछे", "pichla", "আগের", "hinde", "ಹಿಂದೆ"],
-  arrived: ["arrived", "i'm here", "i am here", "reached", "pahunch", "पहुँच", "पहुंच", "pouche", "পৌঁছে", "pohoch", "तलुप", "ತಲುಪ", "vandhu", "வந்து", "cherukunn", "చేరుకున్న", "પહોંચ", "ਪਹੁੰਚ"],
-  yes: ["yes", "haan", "ha", "हाँ", "हां", "ji", "hya", "হ্যাঁ", "haudu", "ಹೌದು", "aam", "ஆம்", "avunu", "అవును", "ho", "हो", "હા", "ਹਾਂ", "correct", "sahi", "सही", "ಸರಿ", "thik ache", "ঠিক আছে", "ঠিক", "சரி", "సరే", "బాగుంది", "बरोबर", "ശരി", "બરાબર", "ਠੀਕ", "ଠିକ୍", "theek hai", "ठीक है", "perfect", "done"],
-  no: ["no", "nahi", "नहीं", "na", "না", "beda", "ಬೇಡ", "illa", "ಇಲ್ಲ", "vendam", "வேண்டாம்", "vaddu", "వద్దు", "नाही", "ના", "ਨਹੀਂ"],
+  next: ["next", "aage", "aagey", "age", "आगे", "agla", "अगला", "porer", "porerta", "পরের", "পরেরটা", "munde", "ಮುಂದೆ", "adutha", "அடுத்து", "tarvata", "తర్వాత", "pudhe", "पुढे", "aagal", "આગળ", "ਅੱਗੇ", "ok", "okay", "theek", "ಸರಿ", "അടുത്തത്", "ପରବର୍ତ୍ତୀ", "आगे चलो"],
+  repeat: ["repeat", "again", "phir se", "phirse", "फिर से", "dobara", "दोबारा", "aar ekbar", "আরেকবার", "আবার", "matte", "ಮತ್ತೆ", "meendum", "மீண்டும்", "malli", "మళ్ళీ", "punha", "पुन्हा", "ફરીથી", "ਫਿਰ", "വീണ്ടും", "ପୁଣି", "ಮತ್ತೊಮ್ಮೆ", "ఇంకోసారి", "மறுபடி", "ਦੁਬਾਰਾ", "ફરી", "abar", "once more"],
+  back: ["back", "previous", "peeche", "पीछे", "pichla", "আগের", "hinde", "ಹಿಂದೆ", "আগেরটা", "முந்தைய", "பின்னால்", "వెనుక", "मागे", "പിന്നോട്ട്", "പിന്നിലേക്ക്", "પાછળ", "ପଛକୁ", "ਪਿੱਛੇ", "go back"],
+  arrived: ["arrived", "i'm here", "i am here", "reached", "pahunch", "पहुँच", "पहुंच", "pouche", "পৌঁছে", "pohoch", "तलुप", "ತಲುಪ", "vandhu", "வந்து", "cherukunn", "చేరుకున్న", "પહોંચ", "ਪਹੁੰਚ", "पोहोच", "എത്തി", "ପହଞ୍ଚ"],
+  yes: ["yes", "haan", "ha", "हाँ", "हां", "ji", "hya", "হ্যাঁ", "haudu", "ಹೌದು", "aam", "ஆம்", "avunu", "అవును", "ho", "हो", "હા", "ਹਾਂ", "correct", "sahi", "सही", "ಸರಿ", "thik ache", "ঠিক আছে", "ঠিক", "சரி", "సరే", "బాగుంది", "बरोबर", "ശരി", "બરાબર", "ਠੀਕ", "ଠିକ୍", "theek hai", "ठीक है", "perfect", "done", "അതെ", "ഉവ്വ്", "ହଁ", "ಹೂಂ", "ok", "okay", "ਸਹੀ"],
+  no: ["no", "nahi", "नहीं", "na", "না", "beda", "ಬೇಡ", "illa", "ಇಲ್ಲ", "vendam", "வேண்டாம்", "vaddu", "వద్దు", "नाही", "ના", "ਨਹੀਂ", "വേണ്ട", "ഇല്ല", "ନା", "ନାହିଁ", "இல்லை", "లేదు", "ਨਾ", "नको"],
 };
 
 export function matchCommand(
   utterance: string,
   only: (keyof typeof COMMANDS)[] = Object.keys(COMMANDS) as (keyof typeof COMMANDS)[],
 ): keyof typeof COMMANDS | null {
-  const u = ` ${utterance.toLowerCase().replace(/[.,!?।]/g, " ")} `;
+  const u = ` ${utterance.toLowerCase().replace(/[.,!?।॥"“”]/g, " ").replace(/\s+/g, " ")} `;
+  const tokens = u.trim().split(" ");
+  // Indic verbs inflect ("ತಲುಪ" -> "ತಲುಪಿದೆ", "வந்து" -> "வந்துவிட்டேன்"), so a non-Latin stem of
+  // 4+ code units also matches as a word prefix. Short words ("ha", "ना") must match exactly.
+  const hit = (w: string) => {
+    const word = w.toLowerCase();
+    if (word.includes(" ")) return u.includes(` ${word} `);
+    return tokens.some((tok) => tok === word || (word.length >= 4 && !/^[a-z']+$/.test(word) && tok.startsWith(word)));
+  };
   for (const key of only) {
-    if (COMMANDS[key].some((w) => u.includes(` ${w.toLowerCase()} `) || u.trim() === w.toLowerCase())) return key;
+    if (COMMANDS[key].some(hit)) return key;
   }
   return null;
 }

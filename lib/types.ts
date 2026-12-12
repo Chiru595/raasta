@@ -94,15 +94,26 @@ export interface Home {
   visitorLog: VisitorLogEntry[];
   emergency: EmergencyState;
   isDemo?: boolean;
+  /** Secret that unlocks the owner dashboard and owner-only API calls. Never sent to visitors. */
+  ownerKey?: string;
 }
 
 /** The subset of a home that is safe to send to an anonymous visitor. */
-export type PublicHome = Omit<Home, "relay" | "visitorLog" | "emergency"> & {
+export type PublicHome = Omit<Home, "relay" | "visitorLog" | "emergency" | "ownerKey"> & {
   emergencyActive: boolean;
 };
 
 export function toPublicHome(h: Home): PublicHome {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { relay, visitorLog, emergency, ...rest } = h;
+  const { relay, visitorLog, emergency, ownerKey, ...rest } = h;
   return { ...rest, emergencyActive: emergency.active };
+}
+
+/** The full home for the owner's own dashboard, minus the secret itself. */
+export type OwnerHome = Omit<Home, "ownerKey">;
+
+export function toOwnerHome(h: Home): OwnerHome {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { ownerKey, ...rest } = h;
+  return rest;
 }

@@ -13,22 +13,31 @@ async function withTimeout(input: RequestInfo, init: RequestInit = {}, ms = 3000
   }
 }
 
-export async function getJSON<T>(url: string, ms?: number): Promise<ApiResult<T>> {
+export async function getJSON<T>(url: string, ms?: number, headers?: Record<string, string>): Promise<ApiResult<T>> {
   try {
-    const r = await withTimeout(url, {}, ms);
+    const r = await withTimeout(url, { headers }, ms);
     return (await r.json()) as ApiResult<T>;
   } catch {
     return { ok: false, error: "network" };
   }
 }
 
-export async function postJSON<T>(url: string, body: unknown, ms?: number): Promise<ApiResult<T>> {
+export async function postJSON<T>(url: string, body: unknown, ms?: number, headers?: Record<string, string>): Promise<ApiResult<T>> {
   try {
-    const r = await withTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, ms);
+    const r = await withTimeout(
+      url,
+      { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) },
+      ms,
+    );
     return (await r.json()) as ApiResult<T>;
   } catch {
     return { ok: false, error: "network" };
   }
+}
+
+/** Header that unlocks owner-only API calls (see lib/owner.ts). */
+export function ownerHeaders(ownerKey: string | null | undefined): Record<string, string> | undefined {
+  return ownerKey ? { "x-raasta-owner-key": ownerKey } : undefined;
 }
 
 export interface SttResponse {

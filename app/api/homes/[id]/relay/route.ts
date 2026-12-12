@@ -1,6 +1,7 @@
 import { appendRelay, getHome, newId } from "@/lib/store";
 import { translate } from "@/lib/sarvam";
 import { isLangCode } from "@/lib/languages";
+import { OWNER_ONLY, ownerKeyFrom, ownerKeyOk } from "@/lib/owner";
 import type { RelayMessage } from "@/lib/types";
 import { fail, ok, safe } from "@/lib/http";
 
@@ -30,12 +31,14 @@ export const POST = safe(async (req: Request, { params }: { params: { id: string
     text?: string;
     audio?: string;
   };
-  const text = b.text?.trim();
+  const text = b.text?.trim().slice(0, 1000);
   if (!text || !b.visitorId || !VISITOR_ID.test(b.visitorId)) return fail(400, "Nothing to send.");
   const home = await getHome(params.id);
   if (!home) return fail(404, "Not found.");
 
   const from = b.from === "owner" ? "owner" : "visitor";
+  // Only the owner may speak as the owner.
+  if (from === "owner" && !ownerKeyOk(home, ownerKeyFrom(req))) return fail(403, OWNER_ONLY);
   const thread = home.relay.filter((m) => m.visitorId === b.visitorId);
   const visitorLang = isLangCode(b.lang) && from === "visitor" ? b.lang : thread[thread.length - 1]?.visitorLang;
   if (!visitorLang) return fail(400, "Unknown visitor language.");

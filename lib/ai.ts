@@ -391,16 +391,19 @@ export interface AskResult {
   answerEn?: string;
   /** Step the visitor is at (index into steps) when known. */
   atStep?: number;
+  /** House rule the answer came from, when the question was about a rule. */
+  ruleId?: string;
   /** Either-or clarification built from two real landmarks. */
   clarify?: [string, string];
 }
 
-const ASK_SYSTEM = `You help a visitor find a home using ONLY the owner's directions below.
-Return ONLY JSON: {"answer": "<at most 2 short sentences in English>", "unsure": false, "at_step": <step_no or null>}
+const ASK_SYSTEM = `You help a visitor reach a home and follow its house rules, using ONLY the owner's data below.
+Return ONLY JSON: {"answer": "<at most 2 short sentences in English>", "unsure": false, "at_step": <step_no or null>, "rule_id": "<id of the house rule used, or null>"}
 Rules:
-- Use only the steps, door details and the visitor's distance/bearing given. Never invent directions, landmarks, distances or facts.
-- If the visitor names a landmark from the steps, tell them the next instruction after it.
-- If the answer is not in the data (parking, timings, prices, anything else), return {"unsure": true}.
+- Use only the steps, door details, house rules and the visitor's distance/bearing given. Never invent directions, landmarks, distances, rules or facts.
+- If the visitor names a landmark from the steps, tell them the next instruction after it and set "at_step" to that landmark's step.
+- If the question is about something a house rule covers (where to leave a parcel, ringing the bell, whom to call), answer from that rule and set "rule_id".
+- If the answer is not in the data (parking, timings, prices, anything the owner didn't mention), return {"unsure": true}.
 - If the question is too vague to tell where they are, return {"unsure": false, "clarify": true}.
 - Keep proper nouns and English words like gate, floor, cross unchanged.`;
 
@@ -410,15 +413,16 @@ export async function answerQuestion(home: Home, questionEn: string, questionOri
     "answerQuestion",
     async () => {
       const data = {
-        steps: home.steps.map((s) => ({ step_no: s.step_no, landmark: s.landmark, instruction: s.text["en-IN"] ?? "" })),
+        steps: home.steps.map((s) => ({ step_no: s.step_no, landmark: s.landmark, instruction: s.text["en-IN"] ?? Object.values(s.text)[0] ?? "" })),
         door: home.door,
+        house_rules: home.rules.map((r) => ({ id: r.id, rule: r.text["en-IN"] ?? Object.values(r.text)[0] ?? "" })),
         visitor: {
           distance_to_home_m: ctx.distanceM == null ? "unknown" : Math.round(ctx.distanceM),
           direction_to_home: ctx.bearing ?? "unknown",
           currently_on_step: (ctx.currentStep ?? 0) + 1,
         },
       };
-      const r = await chatJson<{ answer?: string; unsure?: boolean; at_step?: number | null; clarify?: boolean }>(
+      const r = await chatJson<{ answer?: string; unsure?: boolean; at_step?: number | string | null; rule_id?: string | null; clarify?: boolean }>(
         [
           { role: "system", content: ASK_SYSTEM },
           { role: "user", content: `DATA: ${JSON.stringify(data)}\nVISITOR QUESTION: ${questionEn}` },
@@ -428,8 +432,11 @@ export async function answerQuestion(home: Home, questionEn: string, questionOri
       );
       if (r.clarify) return { unsure: false, clarify: clarifyPair(home, ctx) };
       if (r.unsure || !r.answer) return { unsure: true };
-      const at = typeof r.at_step === "number" ? r.at_step - 1 : undefined;
-      return { unsure: false, answerEn: r.answer, atStep: at };
+      // The model sometimes returns numbers as strings ("3"); accept both, ignore anything out of range.
+      const stepNo = Number(r.at_step);
+      const at = Number.isInteger(stepNo) && stepNo >= 1 && stepNo <= home.steps.length ? stepNo - 1 : undefined;
+      const ruleId = home.rules.some((x) => x.id === r.rule_id) ? String(r.rule_id) : undefined;
+      return { unsure: false, answerEn: r.answer, atStep: at, ruleId };
     },
     heuristic,
   );
@@ -444,6 +451,41 @@ function clarifyPair(home: Home, ctx: AskContext): [string, string] | undefined 
   return [named[i].landmark, named[i + 1].landmark];
 }
 
+// Topics house rules are usually about, across languages, to match a question to a rule offline.
+const RULE_TOPICS: Record<string, string[]> = {
+  delivery: ["parcel", "package", "delivery", "courier", "food", "order", "ಪಾರ್ಸೆಲ್", "पार्सल", "পার্সেল", "डिलीवरी", "ಡೆಲಿವರಿ", "ডেলিভারি", "பார்சல்", "పార్సెల్"],
+  bell: ["bell", "doorbell", "ring", "घंटी", "बेल", "ಬೆಲ್", "বেল", "பெல்", "బెల్"],
+  call: ["call", "phone", "फ़ोन", "फोन", "कॉल", "ಕಾಲ್", "ಫೋನ್", "ফোন", "কল", "போன்", "ఫోన్"],
+  guard: ["guard", "security", "watchman", "गार्ड", "चौकीदार", "ಗಾರ್ಡ್", "ಸೆಕ್ಯುರಿಟಿ", "গার্ড", "সিকিউরিটি"],
+  dog: ["dog", "कुत्ता", "ನಾಯಿ", "কুকুর", "நாய்", "కుక్క"],
+  shoes: ["shoes", "chappal", "slippers", "जूते", "चप्पल", "ಚಪ್ಪಲಿ", "জুতো"],
+};
+
+/** Which house rule is the visitor asking about? Topic matches count most, shared words help. */
+export function matchRule(home: Pick<Home, "rules">, text: string): number {
+  // English words match on a word boundary ("ring" must not match "bring"); Indic words by substring.
+  const has = (l: string, w: string) => (/^[a-z ]+$/.test(w) ? new RegExp(`\\b${w}`).test(l) : l.includes(w));
+  const topicsIn = (t: string) => {
+    const l = t.toLowerCase();
+    return new Set(Object.entries(RULE_TOPICS).filter(([, ws]) => ws.some((w) => has(l, w))).map(([k]) => k));
+  };
+  const asked = topicsIn(text);
+  const askedWords = new Set(words(text).filter((w) => w.length > 3));
+  let best = -1;
+  let bestScore = 0;
+  home.rules.forEach((r, i) => {
+    const all = Object.values(r.text).join(" ");
+    let score = 0;
+    for (const t of topicsIn(all)) if (asked.has(t)) score += 3;
+    for (const w of words(all)) if (w.length > 3 && askedWords.has(w)) score += 1;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return bestScore >= 3 ? best : -1;
+}
+
 function heuristicAnswer(home: Home, text: string, ctx: AskContext): AskResult {
   const i = matchStep(home, text);
   if (i >= 0) {
@@ -455,6 +497,12 @@ function heuristicAnswer(home: Home, text: string, ctx: AskContext): AskResult {
       atStep: i,
       answerEn: `You are here. ${[d.gate, d.floor, d.flat && `flat ${d.flat}`].filter(Boolean).join(", ")}. ${d.notes}`.trim(),
     };
+  }
+  const r = matchRule(home, text);
+  if (r >= 0) {
+    const rule = home.rules[r];
+    const answerEn = rule.text["en-IN"] ?? "";
+    if (answerEn) return { unsure: false, answerEn, ruleId: rule.id };
   }
   const lower = text.toLowerCase();
   if (VAGUE.some((v) => lower.includes(v))) return { unsure: false, clarify: clarifyPair(home, ctx) };
@@ -497,7 +545,8 @@ export interface JudgeResult {
 }
 
 const STOP = new Set(["the", "a", "an", "to", "it", "is", "do", "not", "and", "or", "of", "at", "in", "on", "please", "you", "your", "i", "will", "with"]);
-const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+// \p{M} keeps Indic vowel signs and viramas, so "पार्सल" stays one word instead of fragments.
+const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
 
 export async function judgeAnswer(rule: Rule, question: string, answerEn: string, answerOrig: string): Promise<JudgeResult> {
   const en = rule.text["en-IN"] ?? "";

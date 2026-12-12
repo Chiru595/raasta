@@ -19,20 +19,25 @@ export const POST = safe(async (req: Request, { params }: { params: { id: string
   const b = (await req.json().catch(() => ({}))) as {
     text?: string;
     lang?: string;
+    /** Language the question was actually spoken in (from speech-to-text), if different. */
+    srcLang?: string;
     distanceM?: number | null;
     bearing?: string | null;
     currentStep?: number;
   };
-  if (!b.text?.trim() || !isLangCode(b.lang)) return fail(400, "Please ask again.");
+  const question = b.text?.trim().slice(0, 500);
+  if (!question || !isLangCode(b.lang)) return fail(400, "Please ask again.");
   const lang = b.lang;
+  const src = isLangCode(b.srcLang) ? b.srcLang : lang;
   const home = await getHome(params.id);
   if (!home) return fail(404, "Not found.");
 
-  const questionEn = lang === "en-IN" ? b.text : await translate(b.text, lang, "en-IN").catch(() => b.text!);
-  const r = await answerQuestion(home, questionEn, b.text, {
-    distanceM: b.distanceM ?? null,
-    bearing: b.bearing ?? null,
-    currentStep: b.currentStep ?? 0,
+  const questionEn = src === "en-IN" ? question : await translate(question, src, "en-IN").catch(() => question);
+  const distanceM = typeof b.distanceM === "number" && Number.isFinite(b.distanceM) ? b.distanceM : null;
+  const r = await answerQuestion(home, questionEn, question, {
+    distanceM,
+    bearing: typeof b.bearing === "string" ? b.bearing.slice(0, 20) : null,
+    currentStep: Number.isInteger(b.currentStep) ? b.currentStep : 0,
   });
 
   if (r.clarify) {
@@ -52,6 +57,11 @@ export const POST = safe(async (req: Request, { params }: { params: { id: string
     if (next && next.text["en-IN"] === r.answerEn && next.text[lang]) answer = next.text[lang];
     if (!next && home.doorText?.[lang] && r.answerEn.startsWith("You are here")) answer = home.doorText[lang];
   }
+  // The answer is a house rule word for word: use its cached translation.
+  if (!answer && r.ruleId) {
+    const rule = home.rules.find((x) => x.id === r.ruleId);
+    if (rule && rule.text["en-IN"] === r.answerEn && rule.text[lang]) answer = rule.text[lang];
+  }
   answer = answer ?? (await toVisitor(r.answerEn, lang));
-  return ok({ unsure: false, answer, answerEn: r.answerEn, atStep: r.atStep ?? null });
+  return ok({ unsure: false, answer, answerEn: r.answerEn, atStep: r.atStep ?? null, ruleId: r.ruleId ?? null });
 });

@@ -25,6 +25,8 @@ interface Props {
 export default function TalkSheet({ lang, thread, waiting, tone, onSend, onClose }: Props) {
   const mic = useMic();
   const [note, setNote] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,6 +41,19 @@ export default function TalkSheet({ lang, thread, waiting, tone, onSend, onClose
     } else if (r.kind === "silence") setNote(t(lang, "tapMic"));
     else if (r.kind === "denied") setNote(t(lang, "micBlocked"));
     else if (r.kind !== "cancelled") setNote(t(lang, "noise"));
+  };
+
+  // Typed fallback: the mic may be blocked, or it may be too noisy to speak.
+  const sendTyped = async () => {
+    const text = typed.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setNote(null);
+    if (await onSend(text)) {
+      setTyped("");
+      setNote(t(lang, "sent"));
+    }
+    setSending(false);
   };
 
   return (
@@ -99,6 +114,25 @@ export default function TalkSheet({ lang, thread, waiting, tone, onSend, onClose
             {mic.state === "listening" ? t(lang, "listening") : mic.state === "thinking" ? t(lang, "thinking") : t(lang, "holdToTalk")}
           </p>
           {note && <p className="text-sm text-muted">{note}</p>}
+          <form
+            className="mt-1 flex w-full gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendTyped();
+            }}
+          >
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={t(lang, "typeMessage")}
+              maxLength={500}
+              className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[15px] outline-none focus:border-ink"
+              aria-label={t(lang, "typeMessage")}
+            />
+            <button type="submit" className="btn-secondary btn-sm" disabled={!typed.trim() || sending}>
+              {t(lang, "send")}
+            </button>
+          </form>
         </div>
       </div>
     </div>

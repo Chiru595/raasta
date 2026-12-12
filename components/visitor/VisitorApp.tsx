@@ -32,6 +32,7 @@ interface Caption {
 }
 
 const ARRIVE_M = 50;
+const FAR_M = 120;
 const NEAR_M = 200;
 
 interface Props {
@@ -73,6 +74,11 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
   const gpsAsked = useRef(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
+  // Auto-arrival needs the visitor to have been away first: a home pinned where the visitor
+  // already stands (e.g. testing at the owner's door) must not skip the whole route.
+  const wasFar = useRef(false);
+  // Bumps whenever the language-confirm screen is left, so a pending voice "yes" is ignored.
+  const confirmRun = useRef(0);
 
   useEffect(() => {
     setVid(getVisitorId());
@@ -135,7 +141,8 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         }
       }
       if (h) setHome(h);
-      setPhase("route");
+      // Switching language after arriving keeps the arrived screen (door + house rules).
+      setPhase(arrivedRef.current ? "done" : "route");
       // Warm the audio cache so the route replays offline.
       const src = h ?? home;
       const lines = [
@@ -150,16 +157,42 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
   );
 
   const chooseLanguage = async (l: LangCode, note?: string | null) => {
+    confirmRun.current++;
+    mic.cancel();
     stopAll();
     setLang(l);
     setPicking(false);
     setFallbackNote(note ?? null);
     setCaption(null);
     const h = await loadLanguage(l);
+    if (!started.current) return;
+    if (arrivedRef.current) {
+      // Already at the door: repeat the door details in the new language.
+      const door = h.doorText?.[l] ?? h.doorText?.["en-IN"];
+      if (door) say(door, l);
+      return;
+    }
     // Mid-route switch: re-read the current step in the new language.
-    if (started.current && phase !== "arrival") {
-      const s = h.steps[idx];
-      if (s) say(`${t(l, "step")} ${s.step_no}. ${s.text[l] ?? s.text["en-IN"] ?? ""}`, l);
+    const s = h.steps[idx];
+    if (s) say(`${t(l, "step")} ${s.step_no}. ${s.text[l] ?? s.text["en-IN"] ?? ""}`, l);
+  };
+
+  /** After "Bangla, okay?": listen for a spoken yes / no / other language, hands-free. */
+  const listenConfirm = async (l: LangCode, note: string | null) => {
+    const run = confirmRun.current;
+    const r = await mic.listen({ context: "confirm", maxMs: 7000, silenceStopMs: 1100, noSpeechTimeoutMs: 6000 });
+    if (run !== confirmRun.current) return; // a button was tapped meanwhile
+    if (r.kind === "denied") return setMicBlocked(true);
+    if (r.kind !== "ok" || !r.transcript) return; // silence or noise: the Yes / No buttons stay
+    const words = r.transcript.split(/\s+/).filter(Boolean).length;
+    const named = words <= 4 ? languageNamedIn(r.transcript) : null;
+    if (named && named !== l) return chooseLanguage(named);
+    const yn = words <= 4 ? matchCommand(r.transcript, ["yes", "no"]) : null;
+    if (yn === "yes") return chooseLanguage(l, note);
+    if (yn === "no") {
+      confirmRun.current++;
+      setPhase("lang");
+      setCaption(null);
     }
   };
 
@@ -183,10 +216,14 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         : null;
     setLang(resolved.code);
     setFallbackNote(note);
+    // Emergency: every second counts, so start the route right away (the language can still be changed).
+    if (emergency) return chooseLanguage(resolved.code, note);
     setPhase("confirm");
+    const run = ++confirmRun.current;
     const confirm = t(resolved.code, "confirmLang", { lang: langInfo(resolved.code).native });
     setCaption({ main: confirm, sub: note ?? undefined, tone: "info" });
-    say(confirm, resolved.code);
+    await say(confirm, resolved.code);
+    if (run === confirmRun.current) listenConfirm(resolved.code, note);
   };
 
   // ------------------------------------------------------------ playback
@@ -274,6 +311,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
     if (!vid || !lang || (!waitingOwner && !talkOpen)) return;
     let alive = true;
     const tick = async () => {
+      if (document.visibilityState === "hidden") return;
       const r = await getJSON<{ messages: RelayMessage[] }>(`/api/homes/${home.id}/relay?visitorId=${vid}`, 8000);
       if (!alive || !r.ok) return;
       setThread(r.messages);
@@ -296,7 +334,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
 
   // ------------------------------------------------------------ ask by voice
   const ask = useCallback(
-    async (text: string, audio?: string) => {
+    async (text: string, audio?: string, srcLang?: string | null) => {
       if (!lang) return;
       setCaption({ main: text, sub: t(lang, "thinking"), tone: "you" });
       const r = await postJSON<{
@@ -309,6 +347,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       }>(`/api/homes/${home.id}/ask`, {
         text,
         lang,
+        srcLang: srcLang ?? undefined,
         distanceM: geo.distance,
         bearing: geo.bearing,
         currentStep: idx,
@@ -342,6 +381,17 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
   );
 
   const arriveRef = useRef<() => void>(() => undefined);
+
+  // Words from the route (landmarks, step text in every language). "Reached the temple" names a
+  // landmark, so it's a where-now question, not "I've arrived at the door".
+  const routeWords = useMemo(() => {
+    const all = home.steps.flatMap((s) => [s.landmark, ...Object.values(s.text)]).join(" ").toLowerCase();
+    return new Set(all.split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length >= 4));
+  }, [home.steps]);
+  const mentionsRoute = useCallback(
+    (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w.length >= 4 && routeWords.has(w)),
+    [routeWords],
+  );
 
   const handleResult = useCallback(
     async (r: ListenResult) => {
@@ -384,7 +434,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       if (cmd === "next") return goTo(idx + 1);
       if (cmd === "back") return goTo(idx - 1);
       if (cmd === "repeat") return goTo(idx);
-      if (cmd === "arrived") return arriveRef.current();
+      if (cmd === "arrived" && (idx === total - 1 || !mentionsRoute(text))) return arriveRef.current();
 
       if (pending?.kind === "landmark") {
         setCaption({ main: text, sub: t(lang, "thinking"), tone: "you" });
@@ -398,10 +448,10 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         return;
       }
       setFailures(0);
-      await ask(text, r.audio);
+      await ask(text, r.audio, r.lang);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lang, pending, idx, total, home.id, ask, goTo, sendToOwner, sayPhrase],
+    [lang, pending, idx, total, home.id, ask, goTo, sendToOwner, sayPhrase, mentionsRoute],
   );
 
   const onMic = async () => {
@@ -432,7 +482,8 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       lastLocPost.current = Date.now();
       postJSON(`/api/homes/${home.id}/location`, { distanceM: geo.distance });
     }
-    if (phase === "route" && geo.distance <= ARRIVE_M) arriveRef.current();
+    if (geo.distance > FAR_M) wasFar.current = true;
+    if (phase === "route" && wasFar.current && geo.distance <= ARRIVE_M) arriveRef.current();
   }, [geo.distance, emergency, phase, home.id]);
 
   // ------------------------------------------------------------ arrival + house-rule checks
@@ -522,9 +573,12 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         onPick={(l) => chooseLanguage(l)}
         onConfirm={() => lang && chooseLanguage(lang, fallbackNote)}
         onChange={() => {
+          confirmRun.current++;
+          mic.cancel();
           setPhase("lang");
           setCaption(null);
         }}
+        onConfirmMic={() => (mic.state === "listening" ? mic.stop() : lang && listenConfirm(lang, fallbackNote))}
         onClose={picking ? () => setPicking(false) : undefined}
       />
     );
@@ -556,7 +610,8 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
           </div>
           <button
             onClick={() => setPicking(true)}
-            className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium ${emergency ? "border-white/40" : "border-line bg-white"}`}
+            disabled={phase === "arrival"}
+            className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium disabled:opacity-50 ${emergency ? "border-white/40" : "border-line bg-white"}`}
             aria-label="Change language"
           >
             {langInfo(lang).native}
@@ -591,7 +646,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         {pending?.kind === "clarify" && (
           <div className="grid grid-cols-2 gap-2">
             {pending.options.map((o) => (
-              <button key={o} className="btn-secondary" onClick={() => { setPending(null); ask(o); }}>
+              <button key={o} className="btn-secondary" onClick={() => { setPending(null); ask(o, undefined, "en-IN"); }}>
                 {o}
               </button>
             ))}
@@ -680,7 +735,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
           </>
         )}
 
-        {phase === "arrival" && (
+        {(phase === "arrival" || (phase === "done" && !emergency && home.rules.length > 0)) && (
           <section className="panel panel-pad" aria-live="polite">
             <h2 className="eyebrow">{t(lang, "houseRules")}</h2>
             <ul className="mt-3 flex flex-col gap-3">
@@ -702,12 +757,14 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex items-center gap-3">
-              <MicButton size="md" state={mic.state} level={mic.level} onStart={() => undefined} onStop={mic.stop} label={t(lang, "listening")} disabled={mic.state === "idle"} />
-              <p className="text-sm text-muted">
-                {mic.state === "listening" ? t(lang, "listening") : mic.state === "thinking" ? t(lang, "thinking") : ""}
-              </p>
-            </div>
+            {phase === "arrival" && (
+              <div className="mt-4 flex items-center gap-3">
+                <MicButton size="md" state={mic.state} level={mic.level} onStart={() => undefined} onStop={mic.stop} label={t(lang, "listening")} disabled={mic.state === "idle"} />
+                <p className="text-sm text-muted">
+                  {mic.state === "listening" ? t(lang, "listening") : mic.state === "thinking" ? t(lang, "thinking") : ""}
+                </p>
+              </div>
+            )}
           </section>
         )}
 
@@ -795,6 +852,7 @@ function LanguageScreen(props: {
   onPick: (l: LangCode) => void;
   onConfirm: () => void;
   onChange: () => void;
+  onConfirmMic: () => void;
   onClose?: () => void;
 }) {
   const { phase, lang } = props;
@@ -840,6 +898,26 @@ function LanguageScreen(props: {
                 {t(lang, "no")}
               </button>
             </div>
+            {!props.micBlocked && (
+              <div className="flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-line">
+                <MicButton
+                  size="md"
+                  tone={props.emergency ? "danger" : "ink"}
+                  state={props.micState}
+                  level={props.micLevel}
+                  onStart={props.onConfirmMic}
+                  onStop={props.onStopMic}
+                  label={`${t(lang, "yes")} / ${t(lang, "no")}`}
+                />
+                <p className="text-[15px] font-medium">
+                  {props.micState === "listening"
+                    ? t(lang, "listening")
+                    : props.micState === "thinking"
+                      ? t(lang, "thinking")
+                      : `“${t(lang, "yes")}” / “${t(lang, "no")}”`}
+                </p>
+              </div>
+            )}
           </main>
         ) : (
           <main className="flex flex-1 flex-col gap-6 pb-10 pt-4">

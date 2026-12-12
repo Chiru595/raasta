@@ -10,42 +10,65 @@ export function doorSentenceEn(d: Door): string {
   return [head && `${head}.`, d.gate && !head.includes(d.gate) ? `${d.gate}.` : "", d.notes].filter(Boolean).join(" ").trim();
 }
 
-function missing(loc: Localized, lang: LangCode) {
-  return !loc[lang]?.trim();
+function missing(loc: Localized | undefined, lang: LangCode) {
+  return !loc?.[lang]?.trim();
 }
 
-async function fill(loc: Localized, ownerLang: LangCode, lang: LangCode) {
-  if (!missing(loc, lang)) return;
+/** Translate one Localized text into `lang`, or return undefined (left missing, retried later). */
+async function translateOne(loc: Localized, ownerLang: LangCode, lang: LangCode): Promise<string | undefined> {
+  if (!missing(loc, lang)) return undefined;
   // Pivot through the clean English the LLM wrote for each step/rule: Indic-to-Indic direct
   // translation is noticeably less reliable (e.g. negations and numbers in house rules).
   const src = loc["en-IN"] ? "en-IN" : ownerLang;
-  const text = loc[src] ?? loc["en-IN"] ?? "";
-  if (!text) return;
+  const text = loc[src] ?? "";
+  if (!text) return undefined;
   try {
-    loc[lang] = await translate(text, src, lang);
+    return await translate(text, src, lang);
   } catch {
-    // Leave it missing: the client shows English / the owner's words and retries later.
+    return undefined; // the client shows English / the owner's words and retries later
   }
 }
 
-/** Returns true if anything was translated (and saved). */
+/**
+ * Make sure every step, rule and the door line exist in `lang`, translating what's missing.
+ * Translations run first, outside the save, and are then merged into the freshest copy of the
+ * home, so two visitors in different languages (or a demo reset) can't overwrite each other.
+ */
 export async function ensureLocalized(home: Home, lang: LangCode): Promise<Home> {
+  const doorEn = home.doorText?.["en-IN"] || doorSentenceEn(home.door);
   const needs =
     home.steps.some((s) => missing(s.text, lang)) ||
     home.rules.some((r) => missing(r.text, lang)) ||
-    (doorSentenceEn(home.door) && missing(home.doorText ?? {}, lang));
+    (doorEn && missing(home.doorText, lang));
   if (!needs) return home;
 
-  const updated = await updateHome(home.id, async (h) => {
+  const doorLoc: Localized = { ...(home.doorText ?? {}), "en-IN": doorEn };
+  const jobs: (() => Promise<string | undefined>)[] = [
+    ...home.steps.map((s) => () => translateOne(s.text, home.ownerLang, lang)),
+    ...home.rules.map((r) => () => translateOne(r.text, home.ownerLang, lang)),
+    () => (doorEn ? translateOne(doorLoc, "en-IN", lang) : Promise.resolve(undefined)),
+  ];
+  // Small concurrency to stay well inside rate limits.
+  const results: (string | undefined)[] = [];
+  for (let i = 0; i < jobs.length; i += 3) results.push(...(await Promise.all(jobs.slice(i, i + 3).map((j) => j()))));
+  if (!results.some(Boolean)) return home;
+
+  const stepOut = results.slice(0, home.steps.length);
+  const ruleOut = results.slice(home.steps.length, home.steps.length + home.rules.length);
+  const doorOut = results[results.length - 1];
+  const updated = await updateHome(home.id, (h) => {
+    // Match by the source text, not just the index, in case the home changed meanwhile.
+    h.steps.forEach((s, i) => {
+      const src = home.steps[i];
+      if (stepOut[i] && src && missing(s.text, lang) && JSON.stringify(s.text["en-IN"]) === JSON.stringify(src.text["en-IN"])) s.text[lang] = stepOut[i];
+    });
+    h.rules.forEach((r) => {
+      const j = home.rules.findIndex((x) => x.id === r.id);
+      if (j >= 0 && ruleOut[j] && missing(r.text, lang)) r.text[lang] = ruleOut[j];
+    });
     h.doorText = h.doorText ?? {};
-    if (!h.doorText["en-IN"]) h.doorText["en-IN"] = doorSentenceEn(h.door);
-    const jobs = [
-      ...h.steps.map((s) => () => fill(s.text, h.ownerLang, lang)),
-      ...h.rules.map((r) => () => fill(r.text, h.ownerLang, lang)),
-      () => fill(h.doorText, "en-IN", lang),
-    ];
-    // Small concurrency to stay well inside rate limits.
-    for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map((j) => j()));
+    if (!h.doorText["en-IN"] && doorEn) h.doorText["en-IN"] = doorEn;
+    if (doorOut && missing(h.doorText, lang)) h.doorText[lang] = doorOut;
   });
   return updated ?? home;
 }
