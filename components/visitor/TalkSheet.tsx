@@ -57,8 +57,8 @@ export default function TalkSheet({ lang, thread, waiting, tone, onSend, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-end bg-black/40" role="dialog" aria-modal="true" aria-label={t(lang, "talkOwner")}>
-      <div className="mx-auto flex max-h-[88vh] w-full max-w-md flex-col rounded-t-3xl bg-white">
+    <div className="fixed inset-0 z-[1000] flex items-end bg-black/40 motion-safe:animate-fadein" role="dialog" aria-modal="true" aria-label={t(lang, "talkOwner")}>
+      <div className="mx-auto flex max-h-[88vh] w-full max-w-md flex-col rounded-t-3xl bg-white motion-safe:animate-sheet">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-bold">{t(lang, "talkOwner")}</h2>
@@ -73,7 +73,12 @@ export default function TalkSheet({ lang, thread, waiting, tone, onSend, onClose
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {thread.length === 0 ? (
-            <p className="py-6 text-center text-muted">{t(lang, "holdToTalk")}</p>
+            <div className="flex items-center justify-center py-3 text-muted/60" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12z" />
+                <path d="M9 11h6M9 14h3.5" />
+              </svg>
+            </div>
           ) : (
             <ul className="flex flex-col gap-2">
               {thread.map((m) => (

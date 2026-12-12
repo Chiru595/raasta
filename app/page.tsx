@@ -2,7 +2,8 @@ import Link from "next/link";
 import Brand from "@/components/Brand";
 import MyHomes from "@/components/owner/MyHomes";
 import { DEMO_HOME_ID } from "@/lib/constants";
-import { LANGS } from "@/lib/languages";
+import LandingPreview from "@/components/LandingPreview";
+import CyclingWord from "@/components/CyclingWord";
 
 const HOW = [
   {
@@ -21,45 +22,50 @@ const HOW = [
 
 export default function Landing() {
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-37px)] max-w-md flex-col px-4">
+    <div className="mx-auto flex min-h-[calc(100vh-37px)] max-w-md flex-col px-4 lg:max-w-6xl lg:px-10">
       <header className="flex h-16 items-center">
         <Brand />
       </header>
 
-      <main className="flex flex-1 flex-col gap-10 pb-12 pt-6">
-        <section className="flex flex-col gap-4">
-          <h1 className="text-[34px] font-bold leading-[1.1] tracking-tight">
-            Directions to your door, in every visitor&apos;s language.
-          </h1>
-          <p className="text-[17px] leading-relaxed text-ink-soft">
-            Speak the way once. Delivery riders, ambulance drivers and house help hear it in their own
-            language, and ask questions by voice instead of calling.
-          </p>
-          <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Supported languages">
-            {LANGS.map((l) => (
-              <span key={l.code} className="tag">{l.native}</span>
-            ))}
+      <main className="flex flex-1 flex-col gap-10 pb-12 pt-6 lg:gap-16 lg:pt-12">
+        <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+          <div className="flex flex-col gap-10">
+            <section className="flex flex-col gap-4">
+              <h1 className="text-[34px] font-bold leading-[1.1] tracking-tight lg:text-5xl lg:leading-[1.08]">
+                Directions to your door, in every visitor&apos;s language.
+              </h1>
+              <CyclingWord />
+              <p className="text-[17px] leading-relaxed text-ink-soft lg:text-lg">
+                Speak the way once. Delivery riders, ambulance drivers and house help hear it in their own
+                language, and ask questions by voice instead of calling.
+              </p>
+            </section>
+
+            <MyHomes />
+
+            <section className="flex flex-col gap-3 lg:max-w-md">
+              <Link href="/owner/new" className="btn-primary h-14 text-[17px]">
+                I&apos;m an owner: set up my Raasta
+              </Link>
+              <Link href={`/r/${DEMO_HOME_ID}`} className="btn-secondary h-14 text-[17px]">
+                Try the visitor demo
+              </Link>
+              <Link
+                href={`/owner/${DEMO_HOME_ID}`}
+                className="py-2 text-center text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                Open the demo owner dashboard
+              </Link>
+            </section>
           </div>
-        </section>
 
-        <MyHomes />
+          <div className="lg:py-4">
+            <div className="lg:hidden"><LandingPreview compact /></div>
+            <div className="hidden lg:block"><LandingPreview /></div>
+          </div>
+        </div>
 
-        <section className="flex flex-col gap-3">
-          <Link href="/owner/new" className="btn-primary h-14 text-[17px]">
-            I&apos;m an owner: set up my Raasta
-          </Link>
-          <Link href={`/r/${DEMO_HOME_ID}`} className="btn-secondary h-14 text-[17px]">
-            Try the visitor demo
-          </Link>
-          <Link
-            href={`/owner/${DEMO_HOME_ID}`}
-            className="py-2 text-center text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-          >
-            Open the demo owner dashboard
-          </Link>
-        </section>
-
-        <section aria-labelledby="how" className="flex flex-col gap-5">
+        <section aria-labelledby="how" className="flex flex-col gap-5 lg:max-w-xl">
           <h2 id="how" className="eyebrow">How it works</h2>
           <ol className="flex flex-col">
             {HOW.map((s, i) => (

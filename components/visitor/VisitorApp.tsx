@@ -568,6 +568,8 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         micBlocked={micBlocked}
         fallbackNote={fallbackNote}
         emergency={emergency}
+        homeLabel={home.label}
+        doorLine={doorLine}
         onMic={() => (mic.state === "listening" ? mic.stop() : detectLanguage())}
         onStopMic={mic.stop}
         onPick={(l) => chooseLanguage(l)}
@@ -588,8 +590,23 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
 
   if (phase === "loading") {
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
-        <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-line border-t-ink" aria-hidden />
+      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center gap-4 px-4 text-center" role="status" aria-busy="true">
+        <div className="panel overflow-hidden text-left motion-safe:animate-pulse" aria-hidden>
+          <div className="flex gap-1 px-5 pt-5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="h-1 flex-1 rounded-full bg-line" />
+            ))}
+          </div>
+          <div className="px-5 pb-5 pt-4">
+            <div className="h-3 w-20 rounded bg-line" />
+            <div className="mt-4 h-7 w-full rounded bg-line" />
+            <div className="mt-2 h-7 w-3/4 rounded bg-line" />
+            <div className="mt-5 border-t border-line pt-3">
+              <div className="h-3 w-16 rounded bg-line" />
+              <div className="mt-2 h-4 w-2/3 rounded bg-line" />
+            </div>
+          </div>
+        </div>
         <p className="text-lg font-medium">{langInfo(lang).native}</p>
       </div>
     );
@@ -624,6 +641,19 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
         {fallbackNote && <p className="rounded-xl bg-white px-4 py-2 text-sm text-muted ring-1 ring-line">{fallbackNote}</p>}
 
+        {phase === "done" && (
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center ring-1 ring-line motion-safe:animate-fadeup">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white">
+              <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight">{t(lang, "youArrived")}</h2>
+            {/* The door card below carries gate, floor and flat; repeat them here only if it's absent. */}
+            {doorLine && !loc(home.doorText, lang) && <p className="text-xl font-semibold leading-snug text-ink-soft">{doorLine}</p>}
+          </div>
+        )}
+
         {(emergency || phase === "done") && loc(home.doorText, lang) && (
           <div className={`rounded-2xl bg-white p-4 ring-1 ${emergency ? "ring-danger/30" : "ring-line"}`}>
             <p className={`text-lg font-bold ${emergency ? "text-danger-ink" : ""}`}>{doorLine}</p>
@@ -655,10 +685,10 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
 
         {phase === "route" && step && (
           <>
-            <section className="panel overflow-hidden" aria-live="polite">
+            <section key={idx} className="panel overflow-hidden motion-safe:animate-fadeup" aria-live="polite">
               <div className="flex gap-1 px-5 pt-5" aria-hidden>
                 {home.steps.map((s, i) => (
-                  <span key={s.step_no} className={`h-1 flex-1 rounded-full ${i <= idx ? (emergency ? "bg-danger" : "bg-accent") : "bg-line"}`} />
+                  <span key={s.step_no} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= idx ? (emergency ? "bg-danger" : "bg-accent") : "bg-line"}`} />
                 ))}
               </div>
               <div className="px-5 pb-5 pt-4">
@@ -768,13 +798,6 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
           </section>
         )}
 
-        {phase === "done" && !emergency && (
-          <section className="panel panel-pad text-center">
-            <p className="text-2xl font-bold">{t(lang, "youArrived")}</p>
-            <p className="mt-1 text-muted">{doorLine}</p>
-          </section>
-        )}
-
         <div ref={mapRef}>
           {home.pin ? (
             <div className="relative">
@@ -847,6 +870,8 @@ function LanguageScreen(props: {
   micBlocked: boolean;
   fallbackNote: string | null;
   emergency: boolean;
+  homeLabel?: string;
+  doorLine?: string;
   onMic: () => void;
   onStopMic: () => void;
   onPick: (l: LangCode) => void;
@@ -874,6 +899,12 @@ function LanguageScreen(props: {
         {phase === "start" && lang ? (
           <main className="flex flex-1 flex-col items-center gap-6 pb-10 pt-16 text-center">
             <p className="text-lg text-muted">{langInfo(lang).native}</p>
+            {props.emergency && (props.homeLabel || props.doorLine) && (
+              <div className="w-full rounded-2xl bg-danger-soft p-4 text-danger-ink ring-1 ring-danger/30">
+                {props.homeLabel && <p className="text-lg font-bold leading-snug">{props.homeLabel}</p>}
+                {props.doorLine && <p className="mt-1 text-xl font-semibold leading-snug">{props.doorLine}</p>}
+              </div>
+            )}
             <button className={`${props.emergency ? "btn-danger" : "btn-primary"} h-16 w-full text-xl`} onClick={props.onConfirm}>
               {t(lang, "start")}
             </button>

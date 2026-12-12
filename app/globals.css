@@ -9,7 +9,7 @@ body { -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibil
 @layer components {
   .btn {
     @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold
-           transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent
+           transition duration-150 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent
            focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary { @apply btn bg-ink text-white hover:bg-ink-soft; }
@@ -24,3 +24,7 @@ body { -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibil
   .chip { @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium; }
   .tag { @apply inline-flex items-center rounded-md bg-canvas px-2 py-0.5 text-xs font-medium text-ink-soft; }
 }
+
+/* Calmer map: mute the OpenStreetMap tiles so the home pin and the visitor's dot stand out.
+   Only the tile layer is filtered; markers, controls and attribution keep their colours. */
+.leaflet-tile-pane { filter: saturate(0.35) contrast(0.95) brightness(1.04); }

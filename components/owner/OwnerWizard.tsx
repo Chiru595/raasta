@@ -368,15 +368,15 @@ export default function OwnerWizard() {
                       <p className="text-[16px] leading-snug">{stepText(s, lang)}</p>
                     )}
                     {lang !== "en-IN" && s.text["en-IN"] && editing !== i && <p className="mt-0.5 text-sm text-muted">{s.text["en-IN"]}</p>}
-                    <div className="mt-2 flex gap-3 text-xs font-semibold">
-                      <button className="text-muted hover:text-ink" onClick={() => setEditing(i)}>Edit</button>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button className="btn-secondary btn-sm min-h-[44px]" onClick={() => setEditing(i)}>Edit</button>
                       {s.audio && (
-                        <button className="text-muted hover:text-ink" onClick={() => playClip(`/api/audio/${s.audio}`, s.audioStart, s.audioEnd)}>
+                        <button className="btn-secondary btn-sm min-h-[44px]" onClick={() => playClip(`/api/audio/${s.audio}`, s.audioStart, s.audioEnd)}>
                           Play my voice
                         </button>
                       )}
                       <button
-                        className="text-muted hover:text-danger"
+                        className="btn-secondary btn-sm min-h-[44px] text-danger hover:text-danger-ink"
                         onClick={() => setSteps((list) => list.filter((_, j) => j !== i).map((x, j) => ({ ...x, step_no: j + 1 })))}
                       >
                         Remove
