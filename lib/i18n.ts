@@ -204,24 +204,45 @@ export const COMMANDS = {
   back: ["back", "previous", "peeche", "पीछे", "pichla", "আগের", "hinde", "ಹಿಂದೆ", "আগেরটা", "முந்தைய", "பின்னால்", "వెనుక", "मागे", "പിന്നോട്ട്", "പിന്നിലേക്ക്", "પાછળ", "ପଛକୁ", "ਪਿੱਛੇ", "go back"],
   arrived: ["arrived", "i'm here", "i am here", "reached", "pahunch", "पहुँच", "पहुंच", "pouche", "পৌঁছে", "pohoch", "तलुप", "ತಲುಪ", "vandhu", "வந்து", "cherukunn", "చేరుకున్న", "પહોંચ", "ਪਹੁੰਚ", "पोहोच", "എത്തി", "ପହଞ୍ଚ"],
   yes: ["yes", "haan", "ha", "हाँ", "हां", "ji", "hya", "হ্যাঁ", "haudu", "ಹೌದು", "aam", "ஆம்", "avunu", "అవును", "ho", "हो", "હા", "ਹਾਂ", "correct", "sahi", "सही", "ಸರಿ", "thik ache", "ঠিক আছে", "ঠিক", "சரி", "సరే", "బాగుంది", "बरोबर", "ശരി", "બરાબર", "ਠੀਕ", "ଠିକ୍", "theek hai", "ठीक है", "perfect", "done", "അതെ", "ഉവ്വ്", "ହଁ", "ಹೂಂ", "ok", "okay", "ਸਹੀ"],
-  no: ["no", "nahi", "नहीं", "na", "না", "beda", "ಬೇಡ", "illa", "ಇಲ್ಲ", "vendam", "வேண்டாம்", "vaddu", "వద్దు", "नाही", "ના", "ਨਹੀਂ", "വേണ്ട", "ഇല്ല", "ନା", "ନାହିଁ", "இல்லை", "లేదు", "ਨਾ", "नको"],
+  no: ["no", "nahi", "नहीं", "ना", "na", "না", "beda", "ಬೇಡ", "illa", "ಇಲ್ಲ", "vendam", "வேண்டாம்", "vaddu", "వద్దు", "नाही", "ના", "ਨਹੀਂ", "വേണ്ട", "ഇല്ല", "ନା", "ନାହିଁ", "இல்லை", "లేదు", "ਨਾ", "नको"],
 };
+
+/**
+ * Kannada and Telugu sound alike on one short word, so speech-to-text often writes a Kannada
+ * "ಮುಂದೆ" in Telugu script ("ముందే"), and vice versa. The two Unicode blocks are parallel
+ * (Telugu + 0x80 = Kannada), so for matching both are folded into Kannada, with long and
+ * short e/o treated alike.
+ */
+function foldScripts(s: string): string {
+  let out = "";
+  for (const ch of s) {
+    let c = ch.codePointAt(0)!;
+    if (c >= 0x0c00 && c <= 0x0c7f) c += 0x80;
+    if (c === 0x0cc7) c = 0x0cc6; // ೇ -> ೆ
+    else if (c === 0x0ccb) c = 0x0cca; // ೋ -> ೊ
+    else if (c === 0x0c8f) c = 0x0c8e; // ಏ -> ಎ
+    else if (c === 0x0c93) c = 0x0c92; // ಓ -> ಒ
+    out += String.fromCodePoint(c);
+  }
+  return out;
+}
 
 export function matchCommand(
   utterance: string,
   only: (keyof typeof COMMANDS)[] = Object.keys(COMMANDS) as (keyof typeof COMMANDS)[],
 ): keyof typeof COMMANDS | null {
-  const u = ` ${utterance.toLowerCase().replace(/[.,!?।॥"“”]/g, " ").replace(/\s+/g, " ")} `;
+  const u = ` ${foldScripts(utterance.toLowerCase()).replace(/[.,!?।॥"“”]/g, " ").replace(/\s+/g, " ")} `;
   const tokens = u.trim().split(" ");
-  // Indic verbs inflect ("ತಲುಪ" -> "ತಲುಪಿದೆ", "வந்து" -> "வந்துவிட்டேன்"), so a non-Latin stem of
-  // 4+ code units also matches as a word prefix. Short words ("ha", "ना") must match exactly.
-  const hit = (w: string) => {
-    const word = w.toLowerCase();
+  // "Arrived" is a verb that inflects ("ತಲುಪ" -> "ತಲುಪಿದೆ", "வந்து" -> "வந்துவிட்டேன்"), so for it a
+  // non-Latin stem of 4+ code units also matches as a word prefix. Every other command word must
+  // match exactly: as a prefix, "ಇಲ್ಲ" (no) would also catch "ಇಲ್ಲಿ" (here).
+  const hit = (w: string, prefix: boolean) => {
+    const word = foldScripts(w.toLowerCase());
     if (word.includes(" ")) return u.includes(` ${word} `);
-    return tokens.some((tok) => tok === word || (word.length >= 4 && !/^[a-z']+$/.test(word) && tok.startsWith(word)));
+    return tokens.some((tok) => tok === word || (prefix && word.length >= 4 && !/^[a-z']+$/.test(word) && tok.startsWith(word)));
   };
   for (const key of only) {
-    if (COMMANDS[key].some(hit)) return key;
+    if (COMMANDS[key].some((w) => hit(w, key === "arrived"))) return key;
   }
   return null;
 }
