@@ -19,13 +19,15 @@ export function savedHomes(): SavedHome[] {
   }
 }
 
-export function rememberHome(h: SavedHome) {
+export function rememberHome(h: SavedHome, sync = true) {
   try {
     const rest = savedHomes().filter((x) => x.id !== h.id);
     localStorage.setItem(KEY, JSON.stringify([h, ...rest].slice(0, 10)));
   } catch {
     /* storage blocked: the owner link still works */
   }
+  // Logged in with a phone number? Save it to the account too, so other phones see it.
+  if (sync && h.key) void import("./account").then((a) => a.linkHome(h)).catch(() => {});
 }
 
 export function savedOwnerKey(id: string): string | null {

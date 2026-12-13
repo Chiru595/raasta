@@ -8,6 +8,7 @@ import { formatDistance } from "@/lib/geo";
 import { useCopy } from "@/components/useCopy";
 import { getJSON, ownerHeaders, postJSON } from "@/lib/client/api";
 import { rememberHome } from "@/lib/client/owner";
+import SaveToPhone from "./SaveToPhone";
 import { useMic } from "@/components/useMic";
 import MicButton from "@/components/MicButton";
 import Conversations from "./Conversations";
@@ -202,6 +203,8 @@ export default function Dashboard({ initial, ownerKey, ownerUrl, shareUrl, emerg
           </button>
         </section>
       )}
+
+      {ownerKey && !home.isDemo && <SaveToPhone id={home.id} ownerKey={ownerKey} label={home.label} />}
 
       <Conversations
         home={home}
