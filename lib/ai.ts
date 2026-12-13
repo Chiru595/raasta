@@ -240,11 +240,24 @@ async function heuristicRoute(transcript: string, lang: LangCode): Promise<Route
 
 // ------------------------------------------------------------------ voice edits
 
-const EDIT_SYSTEM = `You edit a list of direction steps based on the owner's spoken correction.
-Return ONLY JSON: {"steps":[same shape as input],"door":{...},"changed_step":<number or null>}
-Rules: the owner may refer to a step by its number OR by its landmark ("after the bus stop it's 3rd cross, not 2nd cross");
-find the right step either way. Change only what the owner asked; keep all other steps exactly as they are; keep proper nouns as spoken;
-update both "text" (owner language) and "text_en" for the changed step. If the request is unclear, return the input unchanged with "changed_step": null.`;
+const EDIT_SYSTEM = `You fix ONE step in a list of direction steps, based on the owner's spoken correction.
+The owner may name the step by number ("change step 3 to ...", "ಹಂತ 3 ...") OR by its landmark ("after the bus stop it's 3rd cross, not 2nd").
+Return ONLY JSON: {"changed_step": <number of the existing step to replace, or null>, "step": {"landmark","action","distance_hint","text","text_en"} or null, "door": {...only if the owner corrected gate/floor/flat/lift}}
+Rules: never add, remove or reorder steps; you only rewrite the one existing step the owner means. Keep what the owner did not ask to change
+(e.g. "3rd cross, not 2nd" keeps the rest of that step's sentence). "text" is in the owner's language, "text_en" is clean English.
+Keep proper nouns as spoken. If it's unclear which step is meant, return {"changed_step": null, "step": null}.`;
+
+function validEdit(n: number) {
+  return (x: unknown): string | null => {
+    const o = x as { changed_step?: unknown; step?: LlmStep | null };
+    if (!o || typeof o !== "object") return "must be an object";
+    if (o.changed_step === null || o.changed_step === undefined) return null;
+    const k = Number(o.changed_step);
+    if (!Number.isInteger(k) || k < 1 || k > n) return `changed_step must be 1..${n} or null`;
+    if (!o.step || typeof o.step.text !== "string" || !o.step.text.trim()) return "step.text required";
+    return null;
+  };
+}
 
 export async function applyEdit(
   draft: RouteDraft,
@@ -262,7 +275,7 @@ export async function applyEdit(
   return tryLive(
     "applyEdit",
     async () => {
-      const r = await chatJson<{ steps: LlmStep[]; door?: Partial<Door>; changed_step: number | null }>(
+      const r = await chatJson<{ changed_step: number | null; step: LlmStep | null; door?: Partial<Door> }>(
         [
           { role: "system", content: EDIT_SYSTEM },
           {
@@ -270,18 +283,30 @@ export async function applyEdit(
             content: `Owner language: ${lang}\nCurrent: ${JSON.stringify({ steps: asLlm, door: draft.door })}\nOwner said: ${instruction}`,
           },
         ],
-        validRoute,
-        { maxTokens: 2000 },
+        validEdit(draft.steps.length),
+        { maxTokens: 800 },
       );
-      const steps: Step[] = r.steps.map((s, i) => ({
-        ...(draft.steps[i] ?? {}),
-        step_no: i + 1,
-        landmark: s.landmark ?? "",
-        action: s.action ?? "",
-        distance_hint: s.distance_hint ?? "",
-        text: { [lang]: s.text, "en-IN": s.text_en || s.text },
-      }));
-      return { steps, door: { ...draft.door, ...(r.door ?? {}) } as Door, changed: r.changed_step ?? null };
+      const door = { ...draft.door, ...(r.door ?? {}) } as Door;
+      if (r.changed_step == null || !r.step) {
+        // The LLM couldn't tell which step; the offline matcher may still catch "step 3 ..." style edits.
+        const h = heuristicEdit(draft, instruction, lang);
+        return h.changed ? h : { ...draft, door, changed: null };
+      }
+      const k = Number(r.changed_step) - 1;
+      // Replace exactly one step in place: the step count and order never change.
+      const steps: Step[] = draft.steps.map((old, i) =>
+        i !== k
+          ? old
+          : {
+              step_no: old.step_no,
+              landmark: r.step!.landmark ?? old.landmark,
+              action: r.step!.action ?? old.action,
+              distance_hint: r.step!.distance_hint ?? old.distance_hint,
+              // The owner's original voice clip no longer matches the corrected words.
+              text: { [lang]: r.step!.text, "en-IN": r.step!.text_en || r.step!.text },
+            },
+      );
+      return { steps, door, changed: k + 1 };
     },
     () => heuristicEdit(draft, instruction, lang),
   );

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PublicHome, RelayMessage, Localized } from "@/lib/types";
 import { LANGS, langInfo, languageNamedIn, resolveLang, type LangCode } from "@/lib/languages";
-import { matchCommand, t, type PhraseKey } from "@/lib/i18n";
+import { askOwnerReply, matchCommand, t, type PhraseKey } from "@/lib/i18n";
 import { formatDistance } from "@/lib/geo";
 import { getJSON, postJSON, visitorId as getVisitorId } from "@/lib/client/api";
 import { playClip, prefetch, say, stopAll } from "@/lib/client/voice";
@@ -79,6 +79,9 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
   const wasFar = useRef(false);
   // Bumps whenever the language-confirm screen is left, so a pending voice "yes" is ignored.
   const confirmRun = useRef(0);
+  // Bumped when the "ask the owner?" offer is answered or replaced, so a stale hands-free listen is ignored.
+  const askOwnerRun = useRef(0);
+  const handleResultRef = useRef<((r: ListenResult) => void) | null>(null);
 
   useEffect(() => {
     setVid(getVisitorId());
@@ -365,7 +368,15 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       }
       if (r.unsure || !r.answer) {
         setPending({ kind: "askOwner", question: text, audio });
+        const run = ++askOwnerRun.current;
         await sayPhrase("unsure", lang, "info");
+        if (run !== askOwnerRun.current) return; // a button was tapped meanwhile
+        // Hands-free: hear the visitor's "yes" / "no" right away instead of making them tap the mic again.
+        const heard = await mic.listen({ context: "confirm", maxMs: 8000, silenceStopMs: 1200, noSpeechTimeoutMs: 6000 });
+        if (run !== askOwnerRun.current) return;
+        if (heard.kind === "denied") return setMicBlocked(true);
+        if (heard.kind !== "ok" || !heard.transcript) return; // silence or noise: the Yes / No buttons stay
+        handleResultRef.current?.(heard);
         return;
       }
       setPending(null);
@@ -377,6 +388,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
       setCaption({ main: r.answer, sub: r.answerEn && lang !== "en-IN" ? r.answerEn : undefined, tone: "answer" });
       await say(r.answer, lang);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [lang, home.id, geo.distance, geo.bearing, idx, total, sayPhrase],
   );
 
@@ -421,9 +433,11 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
         chooseLanguage(named);
         return;
       }
-      const yn = pending?.kind === "askOwner" && words <= 4 ? matchCommand(text, ["yes", "no"]) : null;
+      // "Yes, please ask the owner" is a yes too, so allow a short sentence while the offer is open.
+      const yn = pending?.kind === "askOwner" ? askOwnerReply(text) : null;
       const cmd = words <= 4 ? matchCommand(text) : null;
       if (pending?.kind === "askOwner" && yn) {
+        askOwnerRun.current++;
         const p = pending;
         setPending(null);
         if (yn === "yes") {
@@ -453,6 +467,7 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lang, pending, idx, total, home.id, ask, goTo, sendToOwner, sayPhrase, mentionsRoute],
   );
+  handleResultRef.current = handleResult;
 
   const onMic = async () => {
     stopAll();
@@ -665,10 +680,10 @@ export default function VisitorApp({ home: initialHome, emergency, initialLang }
 
         {pending?.kind === "askOwner" && (
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn-accent" onClick={() => handleResult({ kind: "ok", transcript: "yes" } as ListenResult)}>
+            <button className="btn-accent" onClick={() => { askOwnerRun.current++; mic.cancel(); handleResult({ kind: "ok", transcript: "yes" } as ListenResult); }}>
               {t(lang, "yes")}
             </button>
-            <button className="btn-secondary" onClick={() => { setPending(null); setCaption(null); }}>
+            <button className="btn-secondary" onClick={() => { askOwnerRun.current++; mic.cancel(); setPending(null); setCaption(null); }}>
               {t(lang, "no")}
             </button>
           </div>

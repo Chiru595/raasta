@@ -26,7 +26,7 @@ export function stopSpeaking() {
 const live = new Set<SpeechSynthesisUtterance>();
 
 /** Sentence-sized pieces: Chrome cuts a single utterance off after about 15 seconds. */
-function chunks(text: string, max = 160): string[] {
+export function chunks(text: string, max = 160): string[] {
   const out: string[] = [];
   let cur = "";
   const push = () => {

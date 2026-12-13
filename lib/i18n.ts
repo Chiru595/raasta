@@ -246,3 +246,16 @@ export function matchCommand(
   }
   return null;
 }
+
+/**
+ * The visitor's reply to "Shall I ask the owner?". A short reply is read as yes / no; a longer one
+ * ("Yes, please ask the owner") only if it starts with yes / no and isn't itself a new question,
+ * so "ok, where is the lift?" is answered as a question instead of relaying the old one.
+ */
+export function askOwnerReply(utterance: string): "yes" | "no" | null {
+  const words = utterance.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  if (words.length <= 4) return matchCommand(utterance, ["yes", "no"]) as "yes" | "no" | null;
+  if (words.length > 8 || /[?？]/.test(utterance)) return null;
+  return matchCommand(words.slice(0, 2).join(" "), ["yes", "no"]) as "yes" | "no" | null;
+}
